@@ -18,12 +18,12 @@ jobs:
       BUNDLE: c4raven-ui-${{ github.ref_name }}
     steps:
       - name: Check out (with tags, for the app version)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - name: Set up Node 24
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: '24'
 
@@ -42,6 +42,6 @@ jobs:
           (cd stage && zip -qr "../${BUNDLE}.zip" c4raven-ui)
 
       - name: Publish release asset
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           files: ${{ env.BUNDLE }}.zip
