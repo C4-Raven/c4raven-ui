@@ -1,0 +1,27 @@
+# Dependency update PRs for the UI. Minor/patch bumps arrive grouped so they
+# can be reviewed and built together; majors come one PR each.
+version: 2
+updates:
+  - package-ecosystem: npm   # covers yarn.lock
+    directory: /
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 5
+    groups:
+      mantine:
+        patterns: ['@mantine/*', 'mantine-*']
+        update-types: [minor, patch]
+      tooling:
+        dependency-type: development
+        update-types: [minor, patch]
+      runtime:
+        dependency-type: production
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ['*']

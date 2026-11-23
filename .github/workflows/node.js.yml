@@ -1,0 +1,47 @@
+# Release build: on a version tag, build the UI and attach the static bundle
+# to the GitHub release as c4raven-ui-<tag>.zip (top-level folder c4raven-ui/).
+name: Release bundle
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    env:
+      COREPACK_ENABLE_DOWNLOAD_PROMPT: '0'
+      BUNDLE: c4raven-ui-${{ github.ref_name }}
+    steps:
+      - name: Check out (with tags, for the app version)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install dependencies (yarn via corepack)
+        run: |
+          corepack enable
+          yarn install --immutable
+
+      - name: Build
+        run: yarn build
+
+      - name: Package dist/
+        run: |
+          rm -rf stage && mkdir stage
+          cp -r dist stage/c4raven-ui
+          (cd stage && zip -qr "../${BUNDLE}.zip" c4raven-ui)
+
+      - name: Publish release asset
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ env.BUNDLE }}.zip
