@@ -635,7 +635,8 @@ export default function Users() {
         setJoinQrUsername(targetUsername);
         setJoinQrString('');
         setJoinQrTab('domain');
-        setEnrollMode('qr');
+        // TAK Server mode: devices enroll with TAK, so only the certificate package is offered
+        setEnrollMode(tak.takServer ? 'zip' : 'qr');
         setCertDays('');
         setSavedCertDays(null);
         setCertDaysLimits(null);
@@ -1223,15 +1224,17 @@ export default function Users() {
                 size="lg"
             >
                 <Stack gap="md">
-                    <SegmentedControl
-                        fullWidth
-                        value={enrollMode}
-                        onChange={setEnrollMode}
-                        data={[
-                            { value: 'qr', label: t('Auto-enroll (QR code)') },
-                            { value: 'zip', label: t('Certificate package (.zip)') },
-                        ]}
-                    />
+                    {!tak.takServer && (
+                        <SegmentedControl
+                            fullWidth
+                            value={enrollMode}
+                            onChange={setEnrollMode}
+                            data={[
+                                { value: 'qr', label: t('Auto-enroll (QR code)') },
+                                { value: 'zip', label: t('Certificate package (.zip)') },
+                            ]}
+                        />
+                    )}
                     <NumberInput
                         label={t('Certificate valid for (days)')}
                         description={certDaysLimits ? `${t('Leave empty for the server default')} (${certDaysLimits.default_days} ${t('days')})` : undefined}
@@ -1246,7 +1249,7 @@ export default function Users() {
                         value={certDays}
                         onChange={setCertDays}
                     />
-                    {enrollMode === 'qr' ? (
+                    {enrollMode === 'qr' && !tak.takServer ? (
                         <Tabs value={joinQrTab} onChange={setJoinQrTab}>
                             <Tabs.List mb="md" grow>
                                 <Tabs.Tab value="domain" leftSection={<Globe20Regular />}>
