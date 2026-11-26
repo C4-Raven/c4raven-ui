@@ -20,6 +20,8 @@ import {
     errorText, NO_ESCAPE, notifyFailure, notifySuccess, DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS, PANEL_TABLE,
 } from './pageUtils';
 import { missionRequestBody, type MissionForm } from './missionForm';
+import { useTakCapability } from '@/features';
+import { TAK_MANAGED_LABEL, TakTip } from '@/components/TakTip';
 
 interface Mission {
     name: string;
@@ -80,6 +82,8 @@ function sortValue(m: Mission, accessor: string): unknown {
 export default function Missions() {
     const { t } = useTranslation();
     const admin = isAdmin();
+    // In TAK Server mode feeds are TAK's missions; Raven changes them only when TAK allows it
+    const canEdit = useTakCapability('missions.edit');
 
     const [missions, setMissions] = useState<Mission[]>([]);
     const [total, setTotal] = useState(0);
@@ -286,7 +290,9 @@ export default function Missions() {
     }
 
     const createButton = (
-        <Button leftSection={<Add20Regular />} onClick={openCreate}>{t('Create feed')}</Button>
+        <TakTip managed={!canEdit}>
+            <Button leftSection={<Add20Regular />} disabled={!canEdit} onClick={openCreate}>{t('Create feed')}</Button>
+        </TakTip>
     );
 
     return (
@@ -387,31 +393,39 @@ export default function Missions() {
                             textAlign: 'right',
                             render: (m) => (
                                 <Group gap={4} justify="flex-end" wrap="nowrap">
-                                    <Tooltip label={t('Edit')}>
-                                        <ActionIcon variant="subtle" aria-label={t('Edit')} onClick={() => openEdit(m)}>
-                                            <Edit20Regular style={ICON_16} />
-                                        </ActionIcon>
-                                    </Tooltip>
-                                    <Tooltip label={t('Invite a device')}>
-                                        <ActionIcon
-                                            variant="subtle"
-                                            aria-label={t('Invite a device')}
-                                            onClick={() => openInvite(m)}
-                                        >
-                                            <Mail20Regular style={ICON_16} />
-                                        </ActionIcon>
-                                    </Tooltip>
+                                    {canEdit && (
+                                        <>
+                                            <Tooltip label={t('Edit')}>
+                                                <ActionIcon variant="subtle" aria-label={t('Edit')} onClick={() => openEdit(m)}>
+                                                    <Edit20Regular style={ICON_16} />
+                                                </ActionIcon>
+                                            </Tooltip>
+                                            <Tooltip label={t('Invite a device')}>
+                                                <ActionIcon
+                                                    variant="subtle"
+                                                    aria-label={t('Invite a device')}
+                                                    onClick={() => openInvite(m)}
+                                                >
+                                                    <Mail20Regular style={ICON_16} />
+                                                </ActionIcon>
+                                            </Tooltip>
+                                        </>
+                                    )}
                                     <Tooltip label={t('QR Code')}>
                                         <ActionIcon variant="subtle" aria-label={t('QR Code')} onClick={() => setQrMission(m)}>
                                             <QrCode20Regular style={ICON_16} />
                                         </ActionIcon>
                                     </Tooltip>
-                                    <Tooltip label={admin ? t('Delete feed') : t('Only administrators can delete feeds')}>
+                                    <Tooltip
+                                        label={!canEdit
+                                            ? TAK_MANAGED_LABEL
+                                            : admin ? t('Delete feed') : t('Only administrators can delete feeds')}
+                                    >
                                         <span style={{ display: 'inline-flex' }}>
                                             <ActionIcon
                                                 variant="subtle"
                                                 color="red"
-                                                disabled={!admin}
+                                                disabled={!admin || !canEdit}
                                                 aria-label={t('Delete {{name}}', { name: m.name, ...NO_ESCAPE })}
                                                 onClick={() => setDeleteMission(m)}
                                             >

@@ -28,7 +28,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import { CATEGORIES, findSetting, SETTINGS, type SettingDef } from './settingsCatalog';
 import ImportPrefsButton from './ImportPrefsButton';
-import { isReadOnlyAdmin } from '../../adminAccess';
+import { useProfilesReadOnly } from './readOnly';
 import SettingRow, { SettingValueInput } from './SettingRow';
 import { mergeSettings, settingFromDef, VALUE_CLASS_LABELS, VALUE_CLASSES, type ProfileSetting } from './types';
 import classes from './DeviceProfiles.module.css';
@@ -50,7 +50,7 @@ export default function SettingsStep({ settings, onChange, error }: {
 }) {
     const { t } = useTranslation();
     // Read-only admins see every control, switched off (the editor's fieldset disables the rest)
-    const readOnly = isReadOnlyAdmin();
+    const readOnly = useProfilesReadOnly();
     const [query, setQuery] = useState('');
     const [category, setCategory] = useState<string>('all');
     const [shown, setShown] = useState(PAGE);

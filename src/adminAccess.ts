@@ -19,7 +19,8 @@ export type AdminArea =
     | 'takgov'
     | 'federation_hub'
     | 'supporting_documents'
-    | 'meshtastic';
+    | 'meshtastic'
+    | 'tak_server';
 
 /** Keep in step with ADMIN_AREAS in the server's raven/admin_view.py. */
 export const ADMIN_AREAS: { area: AdminArea; label: string; link?: string }[] = [
@@ -32,6 +33,7 @@ export const ADMIN_AREAS: { area: AdminArea; label: string; link?: string }[] = 
     { area: 'federation_hub', label: t('Federation Hub'), link: '/federation_hub' },
     { area: 'supporting_documents', label: t('Supporting Documents'), link: '/supporting_documents' },
     { area: 'meshtastic', label: t('Meshtastic'), link: '/meshtastic' },
+    { area: 'tak_server', label: t('TAK Server'), link: '/tak_server' },
 ];
 
 export const ADMIN_VIEWER_ROLE = 'admin_viewer';

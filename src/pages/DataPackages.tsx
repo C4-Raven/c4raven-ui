@@ -14,6 +14,7 @@ import {
 import axios from '@/axios_config';
 import { apiRoutes } from '@/apiRoutes';
 import { formatBytes } from '@/bytes_formatter';
+import { useTakCapability } from '@/features';
 import { PageHeader, Panel } from '@/components/ui';
 import { ItemGroupBadges, ItemGroupsModal } from '@/components/ItemGroups';
 import { EmptyState, formatDateTime, formatRelative, ICON_16, parseDate } from './ServerRequests/shared';
@@ -69,6 +70,8 @@ function saveBlob(blob: Blob, filename: string) {
 
 export default function DataPackages() {
     const { t } = useTranslation();
+    // TAK Server mode: data packages live in TAK; deleting them is up to TAK
+    const canDelete = useTakCapability('datapackages.delete');
     const admin = isAdmin();
     const scheme = useComputedColorScheme('dark');
 
@@ -343,16 +346,18 @@ export default function DataPackages() {
                                             <QrCode20Regular style={ICON_16} />
                                         </ActionIcon>
                                     </Tooltip>
-                                    <Tooltip label={t('Delete')}>
-                                        <ActionIcon
-                                            variant="subtle"
-                                            color="red"
-                                            aria-label={t('Delete')}
-                                            onClick={() => setDeletePackage(p)}
-                                        >
-                                            <Delete20Regular style={ICON_16} />
-                                        </ActionIcon>
-                                    </Tooltip>
+                                    {canDelete && (
+                                        <Tooltip label={t('Delete')}>
+                                            <ActionIcon
+                                                variant="subtle"
+                                                color="red"
+                                                aria-label={t('Delete')}
+                                                onClick={() => setDeletePackage(p)}
+                                            >
+                                                <Delete20Regular style={ICON_16} />
+                                            </ActionIcon>
+                                        </Tooltip>
+                                    )}
                                 </Group>
                             ),
                         },

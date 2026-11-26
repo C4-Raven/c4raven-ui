@@ -1,6 +1,7 @@
 import { Anchor, List, Modal, Stack, Text } from '@mantine/core';
 import { t } from 'i18next';
 import versions from '../_versions';
+import { useFeatures } from '../features';
 
 // Summary of the "ORIGINAL C4 RAVEN WORK" sections of the server and UI
 // NOTICE files, which list the exact files. Keep the three in step.
@@ -23,12 +24,20 @@ const ORIGINAL_WORK = [
 // statement, the licence and how to get the source. Keep this wording in
 // step with the NOTICE files in c4raven-server and c4raven-ui.
 export default function AboutModal({ opened, onClose }: { opened: boolean; onClose: () => void }) {
+  const features = useFeatures();
   return (
     <Modal opened={opened} onClose={onClose} title={t('About Raven')} size="md">
       <Stack gap="sm">
         <Text size="sm" fw={600}>
           Raven TAK Server{versions.gitCommitHash ? ` (${versions.gitCommitHash})` : ''}
         </Text>
+        {features?.takServer && (
+          <Text size="xs" c="dimmed" mt={-8}>
+            {features.tak?.version
+              ? t('Running on TAK Server {{version}}. TAK Server is a separate product and is not part of Raven.', { version: features.tak.version })
+              : t('Running on TAK Server. TAK Server is a separate product and is not part of Raven.')}
+          </Text>
+        )}
         <Text size="sm">Copyright © 2026 C4 Raven.</Text>
         <Text size="sm">
           {t(

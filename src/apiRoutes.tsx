@@ -136,6 +136,11 @@ export const apiRoutes = {
   takgovPlugin: '/api/takgov/plugin',
   takgovIcon: '/api/takgov/icon',
 
+  // TAK Server mode (Raven on top of a TAK.gov TAK Server)
+  takStatus: '/api/tak/status',
+  takOverview: '/api/tak/overview',
+  takFederation: '/api/tak/federation',
+
   // Federation hub
   fedhubOverview: '/api/fedhub/overview',
   fedhubConfig: '/api/fedhub/config',

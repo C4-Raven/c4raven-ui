@@ -14,6 +14,7 @@ import { apiRoutes } from '@/apiRoutes';
 import { PageHeader, Panel } from '@/components/ui';
 import { EmptyState, ICON_16, PulseDot } from './ServerRequests/shared';
 import { errorText, flattenedErrors, NO_ESCAPE, notifyFailure, notifySuccess } from './pageUtils';
+import { useTakCapability } from '@/features';
 
 interface VideoStream {
     path: string;
@@ -25,7 +26,11 @@ interface VideoStream {
     source: string | null;
     ready: boolean;
     record: boolean;
+    /** TAK Server mode: "tak" for a video connection from TAK's list, else one of Raven's own streams. */
+    origin?: 'tak' | 'raven';
 }
+
+const fromTak = (s: VideoStream) => s.origin === 'tak';
 
 type PlayerMode = 'webrtc' | 'hls';
 
@@ -58,6 +63,8 @@ function StatusBadgeDot({ live }: { live: boolean }) {
 
 export default function VideoStreams() {
     const { t } = useTranslation();
+    // TAK's video connections are listed here too; Raven changes them only when TAK allows it
+    const canEditTakVideo = useTakCapability('video.edit');
 
     const [streams, setStreams] = useState<VideoStream[]>([]);
     const [total, setTotal] = useState(0);
@@ -182,8 +189,8 @@ export default function VideoStreams() {
     const copyItems = (s: VideoStream) => [
         { name: 'RTSP Link', value: s.rtsp_link },
         { name: 'WebRTC Link', value: s.webrtc_link },
-        { name: 'HLS Link', value: `${s.hls_link}?jwt=${token()}` },
-    ];
+        { name: 'HLS Link', value: s.hls_link ? `${s.hls_link}?jwt=${token()}` : '' },
+    ].filter((item) => !!item.value);
 
     return (
         <>
@@ -250,7 +257,7 @@ export default function VideoStreams() {
 
             <SimpleGrid cols={{ base: 1, sm: 2, lg: 3, xl: 4 }} spacing="md">
                 {streams.map((s) => (
-                    <Panel key={s.path} p={0}>
+                    <Panel key={`${s.origin ?? 'raven'}:${s.path}`} p={0}>
                         <AspectRatio ratio={16 / 9}>
                             <Box
                                 pos="relative"
@@ -282,6 +289,7 @@ export default function VideoStreams() {
                                             </Badge>
                                         )}
                                     {s.record && <Badge size="sm" variant="filled" color="red">{t('REC')}</Badge>}
+                                    {fromTak(s) && <Badge size="sm" variant="filled" color="blue">{t('TAK')}</Badge>}
                                 </Group>
                                 <Box
                                     pos="absolute"
@@ -314,16 +322,20 @@ export default function VideoStreams() {
                                 {s.username ?? ''} · {s.source || t('No source')}
                             </Text>
                             <Group justify="space-between" mt="xs" wrap="nowrap">
-                                <Tooltip label={s.record ? t('Recording') : t('Not recording')}>
-                                    <span style={{ display: 'inline-flex' }}>
-                                        <Switch
-                                            size="sm"
-                                            label={t('Record')}
-                                            checked={s.record}
-                                            onChange={(e) => setRecord(s, e.currentTarget.checked)}
-                                        />
-                                    </span>
-                                </Tooltip>
+                                {fromTak(s) ? (
+                                    <Text size="xs" c="dimmed">{t('TAK Server video')}</Text>
+                                ) : (
+                                    <Tooltip label={s.record ? t('Recording') : t('Not recording')}>
+                                        <span style={{ display: 'inline-flex' }}>
+                                            <Switch
+                                                size="sm"
+                                                label={t('Record')}
+                                                checked={s.record}
+                                                onChange={(e) => setRecord(s, e.currentTarget.checked)}
+                                            />
+                                        </span>
+                                    </Tooltip>
+                                )}
                                 <Group gap={4} wrap="nowrap">
                                     <Menu position="bottom-end" withinPortal>
                                         <Menu.Target>
@@ -356,16 +368,18 @@ export default function VideoStreams() {
                                             ))}
                                         </Menu.Dropdown>
                                     </Menu>
-                                    <Tooltip label={t('Delete')}>
-                                        <ActionIcon
-                                            variant="subtle"
-                                            color="red"
-                                            aria-label={t('Delete')}
-                                            onClick={() => setDeleteStream(s)}
-                                        >
-                                            <Delete20Regular style={ICON_16} />
-                                        </ActionIcon>
-                                    </Tooltip>
+                                    {(!fromTak(s) || canEditTakVideo) && (
+                                        <Tooltip label={t('Delete')}>
+                                            <ActionIcon
+                                                variant="subtle"
+                                                color="red"
+                                                aria-label={t('Delete')}
+                                                onClick={() => setDeleteStream(s)}
+                                            >
+                                                <Delete20Regular style={ICON_16} />
+                                            </ActionIcon>
+                                        </Tooltip>
+                                    )}
                                 </Group>
                             </Group>
                         </Box>

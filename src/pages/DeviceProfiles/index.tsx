@@ -45,7 +45,9 @@ import {
     type ProfileInput,
 } from './types';
 import classes from './DeviceProfiles.module.css';
-import { isReadOnlyAdmin } from '../../adminAccess';
+import { useProfilesReadOnly } from './readOnly';
+import { useTakCapability } from '../../features';
+import { TakManagedNotice } from '../../components/TakTip';
 import { ReadOnlyNotice } from '../../components/ReadOnlyNotice';
 import { ReadOnlyTip } from '../../components/ReadOnlyTip';
 
@@ -105,7 +107,8 @@ function ExtraList({ items, emptyText }: { items: ExtraItem[]; emptyText: string
 }
 
 export default function DeviceProfiles() {
-    const readOnly = isReadOnlyAdmin();
+    const readOnly = useProfilesReadOnly();
+    const canEditTak = useTakCapability('profiles.edit');
     const { t } = useTranslation();
     const [profiles, setProfiles] = useState<Profile[]>([]);
     const [loading, setLoading] = useState(true);
@@ -229,6 +232,11 @@ export default function DeviceProfiles() {
             />
 
             <ReadOnlyNotice />
+            {!canEditTak && (
+                <TakManagedNotice>
+                    {t('Device profiles are managed by TAK Server. You can view them here; change them in TAK Server.')}
+                </TakManagedNotice>
+            )}
             <HowItWorks />
 
             <Section>

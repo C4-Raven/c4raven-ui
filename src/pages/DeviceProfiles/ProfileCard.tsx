@@ -30,7 +30,7 @@ import { Panel } from '@/components/ui';
 import { formatRelative } from '../ServerRequests/shared';
 import { settingLabel, type Profile } from './types';
 import classes from './DeviceProfiles.module.css';
-import { isReadOnlyAdmin } from '../../adminAccess';
+import { useProfilesReadOnly } from './readOnly';
 import { READ_ONLY_LABEL } from '../../components/ReadOnlyTip';
 
 /** Fluent icon shrunk to badge size. */
@@ -47,7 +47,7 @@ export default function ProfileCard({ profile, busy, onEdit, onDuplicate, onExpo
     onDelete: () => void;
     onToggle: (enabled: boolean) => void;
 }) {
-    const readOnly = isReadOnlyAdmin();
+    const readOnly = useProfilesReadOnly();
     const { t } = useTranslation();
     const count = profile.settings.length;
     const names = profile.settings.slice(0, PREVIEW_COUNT).map((s) => settingLabel(s.key));

@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Text, SimpleGrid, Group, Tooltip } from '@mantine/core';
+import { Anchor, Text, SimpleGrid, Group, Tooltip } from '@mantine/core';
+import { Link } from 'react-router';
 import { AreaChart, type AreaChartProps } from '@mantine/charts';
 import { Clock20Regular, DeveloperBoard20Regular, HardDrive20Regular, Phone20Regular, Ram20Regular } from '@fluentui/react-icons';
 import { useTranslation } from 'react-i18next';
@@ -12,9 +13,14 @@ import { apiRoutes } from '../../apiRoutes';
 import { formatByteRate, formatBytes } from '../../bytes_formatter';
 import MessageTraffic from './MessageTraffic';
 import { EMPTY_STATUS, parseServerStatus, type ServerStatus } from './serverStatus';
+import { useFeatures } from '../../features';
+import { canSeeArea } from '../../adminAccess';
+import { TakStatusPanel } from '../TakServer/TakStatusPanel';
+import { parseTakStatus, type TakStatus } from '../TakServer/takStatus';
 import '@mantine/charts/styles.css';
 
 const POLL_INTERVAL_MS = 1000;
+const TAK_POLL_INTERVAL_MS = 15000;
 const HISTORY_LIMIT = 300; // 5 minutes of history at the poll interval above
 
 type UsagePoint = { time: number; cpu: number; memory: number; disk: number; netRecv: number; netSent: number };
@@ -76,6 +82,41 @@ function DetailRow({ label, value, mono }: { label: string; value: React.ReactNo
     );
 }
 
+/** The compact TAK Server card (TAK Server mode only), polled less often than the charts. */
+function TakServerCard() {
+    const { t } = useTranslation();
+    const [status, setStatus] = useState<TakStatus | null>(null);
+
+    useEffect(() => {
+        let active = true;
+        const poll = () => {
+            axios.get(apiRoutes.takStatus)
+                .then((r) => { if (active) { setStatus(parseTakStatus(r.data)); } })
+                .catch((err) => {
+                    if (active) {
+                        setStatus(parseTakStatus({ connected: false, error: err?.response?.data?.error ?? err?.message }));
+                    }
+                });
+        };
+        poll();
+        const timer = setInterval(() => {
+            if (!document.hidden) { poll(); }
+        }, TAK_POLL_INTERVAL_MS);
+        return () => {
+            active = false;
+            clearInterval(timer);
+        };
+    }, []);
+
+    return (
+        <TakStatusPanel
+            compact
+            status={status}
+            actions={<Anchor component={Link} to="/tak_server" size="xs">{t('Details')}</Anchor>}
+        />
+    );
+}
+
 function compactDuration(seconds: number): string {
     if (!seconds) {
         return '—';
@@ -102,6 +143,10 @@ export default function Dashboard() {
     const [history, setHistory] = useState<UsagePoint[]>([]);
     const [network, setNetwork] = useState({ recvRate: 0, sentRate: 0 });
     const lastNet = useRef<{ received: number; sent: number; at: number } | null>(null);
+    const features = useFeatures();
+    const takServer = features?.takServer === true;
+    // The TAK status API is for admins who may see the TAK Server page
+    const showTakCard = takServer && canSeeArea('tak_server');
 
     useEffect(() => {
         const poll = () => {
@@ -167,7 +212,14 @@ export default function Dashboard() {
         <>
             <PageHeader
               title={t('Server Status')}
-              description={[host.hostname, os.prettyName, server.version && `C4 RAVEN ${server.version}`].filter(Boolean).join(' · ')}
+              description={[
+                  host.hostname,
+                  os.prettyName,
+                  server.version && `C4 RAVEN ${server.version}`,
+                  takServer && (features?.tak?.version
+                      ? t('on TAK Server {{version}}', { version: features.tak.version })
+                      : t('on TAK Server')),
+              ].filter(Boolean).join(' · ')}
               actions={(
                   <Group gap={6}>
                       <PulseDot active color={live ? 'var(--mantine-color-green-5)' : 'var(--mantine-color-red-5)'} />
@@ -198,6 +250,12 @@ export default function Dashboard() {
                   color="violet"
                 />
             </SimpleGrid>
+
+            {showTakCard && (
+                <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md" mb="xl">
+                    <TakServerCard />
+                </SimpleGrid>
+            )}
 
             <MessageTraffic />
 

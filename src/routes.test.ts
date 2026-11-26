@@ -33,6 +33,7 @@ describe('route table', () => {
         '/federation_hub',
         '/supporting_documents',
         '/meshtastic',
+        '/tak_server',
       ].sort()
     );
   });

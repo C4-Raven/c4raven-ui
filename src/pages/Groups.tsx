@@ -21,8 +21,10 @@ import { DataTable, type DataTableColumn, type DataTableSortStatus } from 'manti
 import UserVisibilityDiagram from '../components/UserVisibilityDiagram';
 import { PageHeader, Panel, StatTile } from '@/components/ui';
 import { ReadOnlyNotice } from '../components/ReadOnlyNotice';
-import { READ_ONLY_LABEL, ReadOnlyTip } from '../components/ReadOnlyTip';
+import { READ_ONLY_LABEL } from '../components/ReadOnlyTip';
 import { isReadOnlyAdmin } from '../adminAccess';
+import { useTakMode } from '../features';
+import { TAK_MANAGED_LABEL } from '../components/TakTip';
 import { EmptyState } from './ServerRequests/shared';
 import { DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS } from './pageUtils';
 
@@ -43,6 +45,8 @@ export interface Group {
     default_membership_days: number | null;
     locked: boolean;
     member_count: number;
+    /** TAK Server mode: the IN/OUT direction TAK reports for this group, when it gives one. */
+    direction?: string;
 }
 
 /** One row of GET /api/groups. `bitpos` arrives as a binary string. */
@@ -58,6 +62,7 @@ function groupFromApi(row: any): Group {
         default_membership_days: row.default_membership_days ?? null,
         locked: Boolean(row.locked),
         member_count: row.member_count ?? 0,
+        ...(typeof row.direction === 'string' && row.direction ? { direction: row.direction } : {}),
     };
 }
 
@@ -224,13 +229,21 @@ export default function Groups() {
     const memberKey = memberRows.map((m) => m.username).join('\n');
     const memberUsernames = useMemo(() => (memberKey ? memberKey.split('\n') : []), [memberKey]);
     const readOnly = isReadOnlyAdmin();
+    // In TAK Server mode groups and memberships belong to TAK: a missing capability greys
+    // the controls out just like read-only access does.
+    const tak = useTakMode();
+    const membersReadOnly = readOnly || !tak.can('users.groups');
+    const editReadOnly = readOnly || !tak.can('groups.edit');
+    const editLabel = readOnly ? READ_ONLY_LABEL : TAK_MANAGED_LABEL;
     // A locked group shows its members as plain text; a read-only admin sees the usual
     // controls, greyed out. Either way nothing can be changed.
     const groupLocked = !!group?.locked;
-    const locked = groupLocked || readOnly;
+    const locked = groupLocked || membersReadOnly;
     const lockedLabel = readOnly
         ? t('Read-only access: only a full administrator can change members.')
-        : t('This group is locked. Unlock it in its policies to change members.');
+        : membersReadOnly
+            ? TAK_MANAGED_LABEL
+            : t('This group is locked. Unlock it in its policies to change members.');
 
     const accessOptions = [
         { value: 'both', label: t('Send & receive') },
@@ -385,7 +398,7 @@ export default function Groups() {
         setAddMemberExpiry(toPicker(defaultExpiry(row)));
         getGroupMembers(row.name);
         // The user list and filters only feed the add-member form, which read-only admins don't get
-        if (!readOnly) {
+        if (!membersReadOnly) {
             getAllUsers();
             getUserFilters();
         }
@@ -642,11 +655,11 @@ export default function Groups() {
             textAlign: 'right' as const,
             width: 60,
             render: (row: MemberRow) => (
-                <Tooltip label={readOnly ? READ_ONLY_LABEL : t('Remove from group')}>
+                <Tooltip label={membersReadOnly ? lockedLabel : t('Remove from group')}>
                     <ActionIcon
                         color="red"
                         variant="subtle"
-                        disabled={readOnly}
+                        disabled={membersReadOnly}
                         aria-label={t('Remove {{username}} from group', { username: row.username })}
                         onClick={() => removeMemberCompletely(row)}
                     >
@@ -662,7 +675,7 @@ export default function Groups() {
             <PageHeader
                 title={t('Groups')}
                 description={t('Who can send to and receive from each group, and the policies new members get')}
-                actions={<ReadOnlyTip><Button disabled={readOnly} leftSection={<Add20Regular />} onClick={openCreate}>{t('Add Group')}</Button></ReadOnlyTip>}
+                actions={<LockedTip locked={editReadOnly} label={editLabel}><Button disabled={editReadOnly} leftSection={<Add20Regular />} onClick={openCreate}>{t('Add Group')}</Button></LockedTip>}
             />
 
             <ReadOnlyNotice />
@@ -695,7 +708,10 @@ export default function Groups() {
                                 <MantineGroup gap="sm" wrap="nowrap">
                                     <Avatar size="sm" variant="light">{initials(row.name)}</Avatar>
                                     <div style={{ minWidth: 0 }}>
-                                        <Text size="sm" fw={600} truncate>{row.name}</Text>
+                                        <MantineGroup gap={6} wrap="nowrap">
+                                            <Text size="sm" fw={600} truncate>{row.name}</Text>
+                                            {row.direction && <Badge size="xs" variant="light" color="gray">{row.direction}</Badge>}
+                                        </MantineGroup>
                                         <Text size="xs" c="dimmed" truncate>{row.description || t('No description')}</Text>
                                     </div>
                                 </MantineGroup>
@@ -748,13 +764,13 @@ export default function Groups() {
                                             <PeopleSettings20Regular />
                                         </ActionIcon>
                                     </Tooltip>
-                                    <Tooltip label={readOnly ? READ_ONLY_LABEL : t('Edit group & policies')}>
-                                        <ActionIcon variant="subtle" disabled={readOnly} aria-label={t('Edit group & policies')} onClick={() => openEdit(row)}>
+                                    <Tooltip label={editReadOnly ? editLabel : t('Edit group & policies')}>
+                                        <ActionIcon variant="subtle" disabled={editReadOnly} aria-label={t('Edit group & policies')} onClick={() => openEdit(row)}>
                                             <Edit20Regular />
                                         </ActionIcon>
                                     </Tooltip>
                                     <Tooltip
-                                        label={readOnly ? READ_ONLY_LABEL : row.name === '__ANON__'
+                                        label={editReadOnly ? editLabel : row.name === '__ANON__'
                                             ? t("The default group can't be deleted")
                                             : row.locked ? t('Unlock this group before deleting it') : t('Delete group')}
                                     >
@@ -763,7 +779,7 @@ export default function Groups() {
                                                 color="red"
                                                 variant="subtle"
                                                 aria-label={t('Delete group')}
-                                                disabled={readOnly || row.name === '__ANON__' || row.locked}
+                                                disabled={editReadOnly || row.name === '__ANON__' || row.locked}
                                                 onClick={() => {
                                                     setGroupToDelete(row);
                                                     setDeleteGroupOpen(true);
@@ -792,7 +808,7 @@ export default function Groups() {
                             icon={<PeopleTeam20Regular />}
                             title={t('No groups yet')}
                             description={t('Create a group to control who can send to and receive from whom.')}
-                            action={<ReadOnlyTip><Button disabled={readOnly} leftSection={<Add20Regular />} onClick={openCreate}>{t('Add Group')}</Button></ReadOnlyTip>}
+                            action={<LockedTip locked={editReadOnly} label={editLabel}><Button disabled={editReadOnly} leftSection={<Add20Regular />} onClick={openCreate}>{t('Add Group')}</Button></LockedTip>}
                         />
                     )}
                 />
@@ -919,7 +935,7 @@ export default function Groups() {
             >
                 {group && <Box mb="md">{policyBadges(group)}</Box>}
                 {locked && (
-                    <Alert color={readOnly ? 'gray' : 'red'} variant="light" icon={<LockClosed20Regular />} mb="md">
+                    <Alert color={membersReadOnly ? 'gray' : 'red'} variant="light" icon={<LockClosed20Regular />} mb="md">
                         {lockedLabel}
                     </Alert>
                 )}
@@ -947,7 +963,7 @@ export default function Groups() {
                             <MantineGroup align="flex-end" gap="sm" wrap="wrap" mb="md">
                                 {userFilters.length > 0 && (
                                     <Select
-                                    disabled={readOnly}
+                                    disabled={membersReadOnly}
                                         w={160}
                                         label={t('Narrow to filter')}
                                         placeholder={t('All users')}
@@ -958,7 +974,7 @@ export default function Groups() {
                                     />
                                 )}
                                 <MultiSelect
-                                    disabled={readOnly}
+                                    disabled={membersReadOnly}
                                     style={{ flex: '1 1 260px' }}
                                     placeholder={t('Search users')}
                                     searchable
@@ -970,7 +986,7 @@ export default function Groups() {
                                     data={addableUsers}
                                 />
                                 <Select
-                                    disabled={readOnly}
+                                    disabled={membersReadOnly}
                                     w={170}
                                     label={accessHelp}
                                     data={accessOptions}
@@ -979,7 +995,7 @@ export default function Groups() {
                                     onChange={(v) => { if (v) { setAddMemberAccess(v as Access); } }}
                                 />
                                 <DateTimePicker
-                                    disabled={readOnly}
+                                    disabled={membersReadOnly}
                                     w={210}
                                     label={t('Expires')}
                                     placeholder={t('No expiry')}

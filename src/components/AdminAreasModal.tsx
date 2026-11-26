@@ -5,6 +5,7 @@ import { t } from 'i18next';
 import axios from '../axios_config';
 import { apiRoutes } from '../apiRoutes';
 import { ADMIN_AREAS, type AdminArea } from '../adminAccess';
+import { useFeatures } from '../features';
 
 interface AdminAreasModalProps {
     /** The read-only admin being edited; null keeps the modal closed. */
@@ -17,6 +18,9 @@ interface AdminAreasModalProps {
 export function AdminAreasModal({ user, onClose, onSaved }: AdminAreasModalProps) {
     const [areas, setAreas] = useState<AdminArea[]>([]);
     const [saving, setSaving] = useState(false);
+    // The TAK Server page exists only in TAK Server mode
+    const takServer = useFeatures()?.takServer === true;
+    const shownAreas = ADMIN_AREAS.filter((a) => takServer || a.area !== 'tak_server');
 
     useEffect(() => {
         setAreas((user?.admin_view_areas ?? []) as AdminArea[]);
@@ -48,7 +52,7 @@ export function AdminAreasModal({ user, onClose, onSaved }: AdminAreasModalProps
                 <Text size="sm" c="dimmed">
                     {t('A read-only admin can open the pages switched on here but can never change anything, and never sees IP addresses.')}
                 </Text>
-                {ADMIN_AREAS.map(({ area, label }) => (
+                {shownAreas.map(({ area, label }) => (
                     <Switch
                         key={area}
                         label={label}
@@ -58,7 +62,7 @@ export function AdminAreasModal({ user, onClose, onSaved }: AdminAreasModalProps
                 ))}
                 <Group justify="space-between" mt="sm">
                     <Group gap="xs">
-                        <Button variant="subtle" size="xs" onClick={() => setAreas(ADMIN_AREAS.map((a) => a.area))}>{t('All on')}</Button>
+                        <Button variant="subtle" size="xs" onClick={() => setAreas(shownAreas.map((a) => a.area))}>{t('All on')}</Button>
                         <Button variant="subtle" size="xs" onClick={() => setAreas([])}>{t('All off')}</Button>
                     </Group>
                     <Group gap="xs">

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AppShell, Burger, Button, Group } from '@mantine/core';
+import { AppShell, Burger, Button, Group, Text } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 import { notifications } from '@mantine/notifications';
 import {
@@ -18,6 +18,7 @@ import Navbar from './components/Navbar/Navbar';
 import { clearSession } from './components/ui/session';
 import logo from './images/raven-logo.png';
 import headerClasses from './components/Header.module.css';
+import { useFeatures } from './features';
 
 interface AlertEvent {
   alert_type: string;
@@ -34,6 +35,7 @@ function Shell() {
   const [mobileOpened, { toggle: toggleMobile, close: closeMobile }] = useDisclosure(false);
   const [desktopOpened, { toggle: toggleDesktop }] = useDisclosure(true);
   const [, setConnected] = useState(false);
+  const features = useFeatures();
 
   useEffect(() => {
     const onConnect = () => setConnected(true);
@@ -105,6 +107,13 @@ function Shell() {
                 style={{ height: 34, width: 'auto' }}
               />
             </span>
+            {features?.takServer && (
+              <Text size="xs" c="dimmed" visibleFrom="sm" truncate>
+                {features.tak?.version
+                  ? t('on TAK Server {{version}}', { version: features.tak.version })
+                  : t('on TAK Server')}
+              </Text>
+            )}
           </Group>
           <Group gap="xs" wrap="nowrap">
             <Button

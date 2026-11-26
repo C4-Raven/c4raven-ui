@@ -43,7 +43,7 @@ import {
     type TargetKind,
 } from './types';
 import classes from './DeviceProfiles.module.css';
-import { isReadOnlyAdmin } from '../../adminAccess';
+import { useProfilesReadOnly } from './readOnly';
 import { ReadOnlyTip } from '../../components/ReadOnlyTip';
 
 type StepKey = 'basics' | 'settings' | 'files' | 'who' | 'when';
@@ -181,7 +181,7 @@ export default function ProfileEditor({ opened, onClose, profile, initial, onSav
     initial: ProfileInput;
     onSaved: (profile: Profile) => void;
 }) {
-    const readOnly = isReadOnlyAdmin();
+    const readOnly = useProfilesReadOnly();
     const { t } = useTranslation();
     const isPhone = useMediaQuery('(max-width: 48em)');
     const [draft, setDraft] = useState<ProfileInput>(initial);

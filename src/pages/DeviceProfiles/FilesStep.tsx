@@ -25,7 +25,7 @@ import { useTranslation } from 'react-i18next';
 import axios from '../../axios_config';
 import { apiRoutes } from '../../apiRoutes';
 import { downloadFile } from '../ServerRequests/shared';
-import { isReadOnlyAdmin } from '../../adminAccess';
+import { useProfilesReadOnly } from './readOnly';
 import {
     cleanFolder,
     formatBytes,
@@ -110,7 +110,7 @@ export default function FilesStep({ profileId, existing, pending, removed, limit
 }) {
     const { t } = useTranslation();
     // Read-only admins see every control switched off (the server refuses them file downloads too)
-    const readOnly = isReadOnlyAdmin();
+    const readOnly = useProfilesReadOnly();
     const [folder, setFolder] = useState('');
 
     function addFiles(files: File[]) {

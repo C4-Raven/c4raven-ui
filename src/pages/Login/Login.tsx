@@ -30,6 +30,8 @@ import { QRCode } from 'react-qrcode-logo';
 import plainAxios from 'axios';
 import axios from '../../axios_config';
 import { apiRoutes } from '../../apiRoutes';
+import { loadFeatures } from '../../features';
+import { t } from 'i18next';
 import { Panel } from '../../components/ui';
 import ravenLogo from '../../images/raven-logo.png';
 import classes from './Login.module.css';
@@ -88,6 +90,8 @@ export default function Login() {
 
     const [mode, setMode] = useState<Mode>('login');
     const [ldapEnabled, setLdapEnabled] = useState(false);
+    // Raven on a TAK Server may let TAK Server accounts sign in
+    const [takLogin, setTakLogin] = useState(false);
     const [csrfToken, setCsrfToken] = useState('');
 
     const [username, setUsername] = useState('');
@@ -102,6 +106,14 @@ export default function Login() {
     const [turnstileToken, setTurnstileToken] = useState('');
     const turnstileBox = useRef<HTMLDivElement>(null);
     const turnstileWidget = useRef<string | undefined>(undefined);
+
+    useEffect(() => {
+        let active = true;
+        loadFeatures().then((features) => {
+            if (active) { setTakLogin(features?.tak?.login === true); }
+        });
+        return () => { active = false; };
+    }, []);
 
     useEffect(() => {
         axios
@@ -374,6 +386,12 @@ export default function Login() {
                                     Submit
                                 </Button>
                             </>
+                        )}
+
+                        {mode === 'login' && takLogin && (
+                            <Text size="xs" c="dimmed" mt={-8}>
+                                {t('You can also sign in with your TAK Server account.')}
+                            </Text>
                         )}
 
                         {mode === 'login' && (

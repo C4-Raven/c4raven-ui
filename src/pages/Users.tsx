@@ -1,5 +1,6 @@
 import {
     ActionIcon,
+    Badge,
     Box,
     Button,
     Checkbox,
@@ -60,6 +61,8 @@ import { AdminAreasModal } from '../components/AdminAreasModal';
 import { ReadOnlyNotice } from '../components/ReadOnlyNotice';
 import { READ_ONLY_LABEL, ReadOnlyTip } from '../components/ReadOnlyTip';
 import { isReadOnlyAdmin } from '../adminAccess';
+import { type TakCapability, useTakMode } from '../features';
+import { SourceBadge, TAK_MANAGED_LABEL, TakTip } from '../components/TakTip';
 
 type Direction = 'IN' | 'OUT';
 
@@ -82,6 +85,25 @@ export interface User {
     current_login_ip: string | null;
     last_login_at: string | null;
     last_login_ip: string | null;
+    // TAK Server mode only
+    /** Where the account lives: TAK Server's user store or Raven's own web accounts. */
+    source?: 'tak' | 'raven';
+    /** TAK groups the user sends to (IN) and receives from (OUT). */
+    groups_in?: string[];
+    groups_out?: string[];
+    /** Whether the account may sign in to this website. */
+    web_access?: boolean;
+}
+
+/** One direction's TAK groups, shown as small badges. */
+function TakGroupList({ label, groups }: { label: string; groups: string[] }) {
+    if (groups.length === 0) { return null; }
+    return (
+        <Group gap={4} wrap="wrap">
+            <Text size="xs" c="dimmed" w={30}>{label}</Text>
+            {groups.map((g) => <Badge key={g} size="sm" variant="light" color="gray">{g}</Badge>)}
+        </Group>
+    );
 }
 
 const ROLE_OPTIONS = [
@@ -245,6 +267,11 @@ export default function Users() {
     const [confirm_password, setConfirmPassword] = useState('');
     const [role, setRole] = useState('user');
     const readOnly = isReadOnlyAdmin();
+    const tak = useTakMode();
+    // In TAK Server mode an account in TAK's user store can only be changed in ways TAK allows;
+    // Raven's own web accounts (source "raven") stay fully managed here.
+    const takManaged = (row: User, capability: TakCapability) =>
+        tak.takServer && row.source !== 'raven' && !tak.can(capability);
     const [areasUser, setAreasUser] = useState<User | null>(null);
     const [allGroups, setAllGroups] = useState<ComboboxItem[]>([]);
     // Groups picked but not yet added, kept per direction (IN = send, OUT = receive)
@@ -691,12 +718,23 @@ export default function Users() {
         // A protected account (e.g. "Admin") can still manage itself --
         // it's only other admins who are locked out of it.
         const lockedForCaller = isProtectedUser(row.username) && !isSelf;
+        const groupsManaged = takManaged(row, 'users.groups');
+        const showPassword = !takManaged(row, 'users.password');
+        const showDelete = !takManaged(row, 'users.delete');
+        // Certificates come from TAK's CA in TAK Server mode, whoever the account belongs to
+        const showEnroll = tak.can('certs.create');
         return (
             <Group gap={4} wrap="nowrap" justify="flex-end">
-                <Tooltip label={readOnly ? READ_ONLY_LABEL : lockedForCaller ? t("This account can't be modified") : t('Manage groups')}>
+                <Tooltip
+                    label={readOnly
+                        ? READ_ONLY_LABEL
+                        : lockedForCaller
+                            ? t("This account can't be modified")
+                            : groupsManaged ? TAK_MANAGED_LABEL : t('Manage groups')}
+                >
                     <ActionIcon
                         variant="subtle"
-                        disabled={lockedForCaller || readOnly}
+                        disabled={lockedForCaller || readOnly || groupsManaged}
                         aria-label={t('Manage groups')}
                         onClick={() => openManageGroups(row.username)}
                     >
@@ -710,18 +748,24 @@ export default function Users() {
                         </ActionIcon>
                     </Menu.Target>
                     <Menu.Dropdown>
-                        <Menu.Label>{t('Password')}</Menu.Label>
-                        <Menu.Item leftSection={<Password20Regular />} disabled={readOnly} onClick={() => forcePasswordReset(row.username)}>
-                            {t('Force password reset')}
-                        </Menu.Item>
-                        <Menu.Item leftSection={<Key20Regular />} disabled={readOnly} onClick={() => issueTempPassword(row.username)}>
-                            {t('Issue temporary password')}
-                        </Menu.Item>
-                        <Menu.Divider />
+                        {showPassword && (
+                            <>
+                                <Menu.Label>{t('Password')}</Menu.Label>
+                                <Menu.Item leftSection={<Password20Regular />} disabled={readOnly} onClick={() => forcePasswordReset(row.username)}>
+                                    {t('Force password reset')}
+                                </Menu.Item>
+                                <Menu.Item leftSection={<Key20Regular />} disabled={readOnly} onClick={() => issueTempPassword(row.username)}>
+                                    {t('Issue temporary password')}
+                                </Menu.Item>
+                                <Menu.Divider />
+                            </>
+                        )}
                         <Menu.Label>{t('Device')}</Menu.Label>
-                        <Menu.Item leftSection={<QrCode20Regular />} disabled={readOnly} onClick={() => openEnroll(row.username)}>
-                            {t('Enroll device')}
-                        </Menu.Item>
+                        {showEnroll && (
+                            <Menu.Item leftSection={<QrCode20Regular />} disabled={readOnly} onClick={() => openEnroll(row.username)}>
+                                {t('Enroll device')}
+                            </Menu.Item>
+                        )}
                         <Menu.Item leftSection={<Certificate20Regular />} onClick={() => setCertificatesUsername(row.username)}>
                             {t('Certificates')}
                         </Menu.Item>
@@ -729,17 +773,19 @@ export default function Users() {
                             {t('Send file')}
                         </Menu.Item>
                         <Menu.Divider />
-                        <Menu.Item
-                            color="red"
-                            leftSection={<PersonDelete20Regular />}
-                            disabled={isSelf || readOnly}
-                            onClick={() => {
-                                setUsername(row.username);
-                                setShowDeleteUser(true);
-                            }}
-                        >
-                            {isSelf ? t("Delete user (can't delete yourself)") : t('Delete user')}
-                        </Menu.Item>
+                        {showDelete && (
+                            <Menu.Item
+                                color="red"
+                                leftSection={<PersonDelete20Regular />}
+                                disabled={isSelf || readOnly}
+                                onClick={() => {
+                                    setUsername(row.username);
+                                    setShowDeleteUser(true);
+                                }}
+                            >
+                                {isSelf ? t("Delete user (can't delete yourself)") : t('Delete user')}
+                            </Menu.Item>
+                        )}
                         <Menu.Item
                             color="red"
                             leftSection={<Eraser20Regular />}
@@ -763,7 +809,15 @@ export default function Users() {
                     <>
                         <Button variant="default" onClick={() => downloadPlugin()} leftSection={<ArrowDownload20Regular />}>{t('Remote Clear plugin')}</Button>
                         <ReadOnlyTip>
-                            <Button disabled={readOnly} onClick={() => { setAddUserOpen(true); }} leftSection={<PersonAdd20Regular />}>{t('Add User')}</Button>
+                            <TakTip managed={!readOnly && !tak.can('users.create')}>
+                                <Button
+                                    disabled={readOnly || !tak.can('users.create')}
+                                    onClick={() => { setAddUserOpen(true); }}
+                                    leftSection={<PersonAdd20Regular />}
+                                >
+                                    {t('Add User')}
+                                </Button>
+                            </TakTip>
                         </ReadOnlyTip>
                     </>
                 )}
@@ -809,6 +863,30 @@ export default function Users() {
                             sortable: true,
                             render: (row) => <Text size="sm">{row.username}</Text>,
                         },
+                        ...(tak.takServer ? [
+                            {
+                                accessor: 'source',
+                                title: t('Source'),
+                                render: (row: User) => <SourceBadge source={row.source} />,
+                            },
+                            {
+                                accessor: 'tak_groups',
+                                title: t('TAK groups'),
+                                render: (row: User) => {
+                                    const groupsIn = row.groups_in ?? [];
+                                    const groupsOut = row.groups_out ?? [];
+                                    if (groupsIn.length === 0 && groupsOut.length === 0) {
+                                        return <Text size="sm" c="dimmed">—</Text>;
+                                    }
+                                    return (
+                                        <Stack gap={2}>
+                                            <TakGroupList label={t('IN')} groups={groupsIn} />
+                                            <TakGroupList label={t('OUT')} groups={groupsOut} />
+                                        </Stack>
+                                    );
+                                },
+                            },
+                        ] : []),
                         {
                             accessor: 'filters',
                             title: t('Filters'),
@@ -877,7 +955,7 @@ export default function Users() {
                                 <Tooltip label={t('Controls access to this website only — EUDs and TAK clients are unaffected')}>
                                     <Switch
                                         disabled={readOnly || row.username === currentUsername || isProtectedUser(row.username)}
-                                        checked={row.site_access}
+                                        checked={row.web_access ?? row.site_access}
                                         onChange={(e) => setSiteAccess(row.username, e.target.checked)}
                                     />
                                 </Tooltip>

@@ -21,6 +21,8 @@ import axios from '../axios_config';
 import { apiRoutes } from '../apiRoutes';
 import { isReadOnlyAdmin } from '../adminAccess';
 import { READ_ONLY_LABEL, ReadOnlyTip } from './ReadOnlyTip';
+import { TAK_MANAGED_LABEL } from './TakTip';
+import { useTakMode } from '../features';
 
 export interface IssuedCertificate {
     id: number;
@@ -35,7 +37,13 @@ export interface IssuedCertificate {
     status: 'valid' | 'expired' | 'revoked';
     // The device (eud_uid) may not enroll for a new certificate until an admin allows it
     enrollment_blocked?: boolean;
+    // TAK Server mode: the certificate lives in TAK's CA and is revoked by its hash
+    source?: 'tak' | 'raven';
+    hash?: string;
+    serialNumber?: string;
 }
+
+const serialOf = (cert: IssuedCertificate) => cert.serial_number ?? cert.serialNumber ?? null;
 
 // What the confirm dialog is about: one cert, all of the user's certs, or a serial number
 type RevokeTarget =
@@ -85,6 +93,10 @@ export function UserCertificatesModal({ username, opened, onClose }: {
 }) {
     // Read-only admins see every control but can't revoke or lift enrollment blocks
     const readOnly = isReadOnlyAdmin();
+    const tak = useTakMode();
+    // TAK Server decides whether Raven may revoke; enrollment blocks are Raven's own CA feature
+    const canRevoke = tak.can('certs.revoke');
+    const showEnrollmentBlocks = !tak.takServer;
     const [certificates, setCertificates] = useState<IssuedCertificate[]>([]);
     const [loading, setLoading] = useState(false);
     const [target, setTarget] = useState<RevokeTarget | undefined>(undefined);
@@ -140,7 +152,9 @@ export function UserCertificatesModal({ username, opened, onClose }: {
             ? axios.post(apiRoutes.certRevokeUser, { username, ...body })
             : target.kind === 'serial'
                 ? axios.post(apiRoutes.certRevokeSerial, { serial: target.serial, ...body })
-                : axios.post(apiRoutes.certRevoke(target.cert.id), body);
+                : target.cert.hash
+                    ? axios.post(apiRoutes.certRevokeSerial, { hash: target.cert.hash, serial: serialOf(target.cert), ...body })
+                    : axios.post(apiRoutes.certRevoke(target.cert.id), body);
         request
             .then(r => {
                 const revoked = r.data.revoked?.length ?? 0;
@@ -221,7 +235,9 @@ export function UserCertificatesModal({ username, opened, onClose }: {
             <Modal size="xl" opened={opened && target === undefined && allowTarget === undefined} onClose={onClose} title={t('Certificates for {{username}}', { username })}>
                 <Stack>
                     <Text size="sm" c="dimmed">
-                        {t('Revoking a certificate disconnects the device using it, rejects that certificate from then on and blocks the device from enrolling for a new one until you allow it. The account stays active, so the user can enroll a new device; if their saved credentials may be compromised, also reset their password.')}
+                        {tak.takServer
+                            ? t('These certificates are issued by TAK Server\'s CA. Revoking one adds it to TAK Server\'s revocation list, so the device using it can no longer connect. The account stays active.')
+                            : t('Revoking a certificate disconnects the device using it, rejects that certificate from then on and blocks the device from enrolling for a new one until you allow it. The account stays active, so the user can enroll a new device; if their saved credentials may be compromised, also reset their password.')}
                     </Text>
                     <Table.ScrollContainer minWidth={640}>
                         <Table highlightOnHover>
@@ -245,12 +261,12 @@ export function UserCertificatesModal({ username, opened, onClose }: {
                                     </Table.Tr>
                                 )}
                                 {certificates.map(cert => (
-                                    <Table.Tr key={cert.id}>
+                                    <Table.Tr key={cert.id ?? cert.hash}>
                                         <Table.Td>
                                             <Text size="sm">{cert.callsign || cert.eud_uid || t('Certificate package')}</Text>
                                             {cert.callsign && cert.eud_uid && <Text size="xs" c="dimmed">{cert.eud_uid}</Text>}
                                         </Table.Td>
-                                        <Table.Td><Text ff="monospace" size="sm">{cert.serial_number ?? '—'}</Text></Table.Td>
+                                        <Table.Td><Text ff="monospace" size="sm">{serialOf(cert) ?? '—'}</Text></Table.Td>
                                         <Table.Td><Text size="sm">{formatDate(cert.expiration_date)}</Text></Table.Td>
                                         <Table.Td>
                                             {cert.status === 'revoked' ? (
@@ -264,7 +280,7 @@ export function UserCertificatesModal({ username, opened, onClose }: {
                                             )}
                                         </Table.Td>
                                         <Table.Td ta="right">
-                                            {cert.status === 'revoked' && cert.enrollment_blocked && (
+                                            {showEnrollmentBlocks && cert.status === 'revoked' && cert.enrollment_blocked && (
                                                 <Tooltip label={readOnly ? READ_ONLY_LABEL : t('This device is blocked from enrolling for a new certificate')}>
                                                     <Button
                                                         size="xs"
@@ -277,16 +293,16 @@ export function UserCertificatesModal({ username, opened, onClose }: {
                                                     </Button>
                                                 </Tooltip>
                                             )}
-                                            {cert.status !== 'revoked' && (
+                                            {canRevoke && cert.status !== 'revoked' && (
                                                 <Tooltip
-                                                    disabled={!readOnly && !!cert.serial_number}
+                                                    disabled={!readOnly && (!!serialOf(cert) || !!cert.hash)}
                                                     label={readOnly ? READ_ONLY_LABEL : t('Issued before serial numbers were recorded; it can only be revoked once it is identified')}
                                                 >
                                                     <Button
                                                         size="xs"
                                                         color="red"
                                                         variant="subtle"
-                                                        disabled={readOnly || !cert.serial_number}
+                                                        disabled={readOnly || (!serialOf(cert) && !cert.hash)}
                                                         leftSection={<CertificateOff20Regular style={{ width: 16, height: 16 }} />}
                                                         onClick={() => openConfirm({ kind: 'cert', cert })}
                                                     >
@@ -300,6 +316,7 @@ export function UserCertificatesModal({ username, opened, onClose }: {
                             </Table.Tbody>
                         </Table>
                     </Table.ScrollContainer>
+                    {canRevoke && (
                     <Group align="flex-end" gap="xs">
                         <TextInput
                             style={{ flex: 1 }}
@@ -324,8 +341,10 @@ export function UserCertificatesModal({ username, opened, onClose }: {
                             </Button>
                         </ReadOnlyTip>
                     </Group>
+                    )}
+                    {!canRevoke && <Text size="xs" c="dimmed">{TAK_MANAGED_LABEL}</Text>}
                     <Group justify="space-between">
-                        <ReadOnlyTip><Button
+                        {canRevoke ? <ReadOnlyTip><Button
                             color="red"
                             variant="outline"
                             disabled={readOnly || activeCount === 0}
@@ -333,7 +352,7 @@ export function UserCertificatesModal({ username, opened, onClose }: {
                             onClick={() => openConfirm({ kind: 'all' })}
                         >
                             {t('Revoke all certificates')}
-                        </Button></ReadOnlyTip>
+                        </Button></ReadOnlyTip> : <span />}
                         <Button variant="default" onClick={onClose}>{t('Close')}</Button>
                     </Group>
                 </Stack>
@@ -345,7 +364,14 @@ export function UserCertificatesModal({ username, opened, onClose }: {
             >
                 <Stack>
                     <Alert color="red" icon={<Warning20Regular />}>
-                        {target?.kind === 'all'
+                        {tak.takServer && target?.kind !== 'serial'
+                            ? (target?.kind === 'all'
+                                ? t('Every certificate issued to {{username}} ({{count}} active) will be revoked in TAK Server. This can\'t be undone.', { username, count: activeCount })
+                                : t('The certificate {{serial}} ({{device}}) will be revoked in TAK Server. This can\'t be undone.', {
+                                    serial: target?.kind === 'cert' ? serialOf(target.cert) ?? target.cert.hash ?? '' : '',
+                                    device: deviceName(target?.kind === 'cert' ? target.cert : undefined),
+                                }))
+                            : target?.kind === 'all'
                             ? t('Every certificate issued to {{username}} ({{count}} active) will be revoked, their devices disconnected and blocked from enrolling again. This can\'t be undone.', { username, count: activeCount })
                             : target?.kind === 'serial'
                                 ? t('The certificate with serial {{serial}} will be revoked and any device using it disconnected. This can\'t be undone.', { serial: target.serial })

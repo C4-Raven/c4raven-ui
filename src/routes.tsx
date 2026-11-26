@@ -102,6 +102,7 @@ export const routeSections: RouteSection[] = [
         'supporting_documents'
       ),
       page('/meshtastic', 'Meshtastic', () => import('./pages/MeshtasticGate.tsx'), 'meshtastic'),
+      page('/tak_server', 'TAK Server', () => import('./pages/TakServer/index.tsx'), 'tak_server'),
     ],
   },
   {
