@@ -16,6 +16,16 @@ describe('adminAreaForPath', () => {
     });
 });
 
+describe('storeAdminAccess', () => {
+    it("keeps the account's own spelling of the username", () => {
+        localStorage.setItem('username', 'admin');
+        storeAdminAccess({ roles: [] });
+        expect(localStorage.getItem('username')).toBe('admin');
+        storeAdminAccess({ username: 'Admin', roles: [] });
+        expect(localStorage.getItem('username')).toBe('Admin');
+    });
+});
+
 describe('canOpenPath', () => {
     it('lets a full administrator open every admin page', () => {
         storeAdminAccess({ roles: [{ name: 'administrator' }] });

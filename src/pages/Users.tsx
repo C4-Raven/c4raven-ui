@@ -76,6 +76,8 @@ export interface User {
     active: boolean;
     site_access: boolean;
     roles: { name: string }[];
+    /** A system account other admins can't modify. */
+    protected?: boolean;
     /** Read-only admins only: the admin areas a superadmin opened for them. */
     admin_view_areas?: string[];
     euds: LinkedEud[];
@@ -131,11 +133,10 @@ interface Membership {
     active: boolean;
 }
 
-// System/service accounts (e.g. "Server", used to send files) that admins
-// can't modify from this page — keep in sync with RAVEN_PROTECTED_USERNAMES
-// on the backend, which is the actual enforcement point.
-const PROTECTED_USERNAMES = ['Server', 'Admin'];
-const isProtectedUser = (username: string) => PROTECTED_USERNAMES.includes(username);
+// System/service accounts (e.g. "Server", used to send files) that other admins
+// can't modify. The server says which (RAVEN_PROTECTED_USERNAMES) and enforces it;
+// servers before v2.5.24 don't say, and protect these two.
+const isProtectedUser = (user: User) => user.protected ?? ['Server', 'Admin'].includes(user.username);
 
 // How many users to fetch per scroll-triggered request. Not user-configurable
 // since there's no page control anymore -- the table just keeps growing as
@@ -716,9 +717,9 @@ export default function Users() {
 
     function renderActions(row: User) {
         const isSelf = row.username === currentUsername;
-        // A protected account (e.g. "Admin") can still manage itself --
+        // A protected account can still manage itself --
         // it's only other admins who are locked out of it.
-        const lockedForCaller = isProtectedUser(row.username) && !isSelf;
+        const lockedForCaller = isProtectedUser(row) && !isSelf;
         const groupsManaged = takManaged(row, 'users.groups');
         const showPassword = !takManaged(row, 'users.password');
         const showDelete = !takManaged(row, 'users.delete');
@@ -915,7 +916,7 @@ export default function Users() {
                         {
                             accessor: 'role',
                             title: t('Role'),
-                            render: (row) => (row.username === currentUsername || isProtectedUser(row.username)
+                            render: (row) => (row.username === currentUsername || isProtectedUser(row)
                                 ? roleLabel(roleOf(row))
                                 : (
                                     <Group gap={4} wrap="nowrap">
@@ -943,7 +944,7 @@ export default function Users() {
                             title: t('Active'),
                             render: (row) => (
                                 <Switch
-                                    disabled={readOnly || row.username === currentUsername || isProtectedUser(row.username)}
+                                    disabled={readOnly || row.username === currentUsername || isProtectedUser(row)}
                                     checked={row.active}
                                     onChange={(e) => setActive(row.username, e.target.checked)}
                                 />
@@ -955,7 +956,7 @@ export default function Users() {
                             render: (row) => (
                                 <Tooltip label={t('Controls access to this website only — EUDs and TAK clients are unaffected')}>
                                     <Switch
-                                        disabled={readOnly || row.username === currentUsername || isProtectedUser(row.username)}
+                                        disabled={readOnly || row.username === currentUsername || isProtectedUser(row)}
                                         checked={row.web_access ?? row.site_access}
                                         onChange={(e) => setSiteAccess(row.username, e.target.checked)}
                                     />

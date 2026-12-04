@@ -71,10 +71,12 @@ export function canOpenPath(path: string): boolean {
 export const isReadOnlyAdmin = (): boolean => isAdminViewer();
 
 interface MeRole { name: string }
-interface Me { roles?: MeRole[]; admin_view_areas?: AdminArea[] }
+interface Me { username?: string; roles?: MeRole[]; admin_view_areas?: AdminArea[] }
 
-/** Remember the signed-in user's admin standing from /api/me. */
+/** Remember the signed-in user's name and admin standing from /api/me. */
 export function storeAdminAccess(me: Me) {
+    // The account's own spelling, not the one typed: "admin" signs in as "Admin"
+    if (me.username) {localStorage.setItem('username', me.username);}
     const roles = (me.roles || []).map((r) => r.name);
     localStorage.setItem('administrator', String(roles.includes('administrator')));
     localStorage.setItem('adminViewer', String(roles.includes(ADMIN_VIEWER_ROLE)));
