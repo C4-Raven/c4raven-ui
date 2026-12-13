@@ -264,6 +264,29 @@ describe('card cap', () => {
         const opened = cluster(layoutMap(devs, { networkClusterIds: NETS, collapsed: { 1: false }, expandedFamilies: new Set(['gwa']) }), '1');
         expect(opened.links.filter((x) => x.gatewayUid === 'gwa')).toHaveLength(10);
     });
+
+    it('counts a family as one block: opening it never pushes direct cards into "+N more"', () => {
+        const direct = Array.from({ length: 12 }, (_, i) => device(`p${i}`, { cluster: '1' }));
+        const devs = [...family('gwa', 20), ...direct];
+        const opts = { networkClusterIds: NETS, collapsed: { 1: false } };
+        const shownDirect = (c: ReturnType<typeof cluster>) => c.items.filter((it) => it.type === 'card' && it.role === 'direct').length;
+        const closed = cluster(layoutMap(devs, opts), '1');
+        const opened = cluster(layoutMap(devs, { ...opts, expandedFamilies: new Set(['gwa']) }), '1');
+        expect(shownDirect(closed)).toBe(12);
+        expect(shownDirect(opened)).toBe(12);
+        expect(opened.links.filter((x) => x.gatewayUid === 'gwa')).toHaveLength(20);
+        expect(opened.capped).toBe(0);
+    });
+
+    it('draws an opened family bigger than the cap in full, and caps the rest as if it were closed', () => {
+        const direct = Array.from({ length: 30 }, (_, i) => device(`p${i}`, { cluster: '1' }));
+        const devs = [...family('gwa', CARD_CAP + 6), ...direct];
+        const c = cluster(layoutMap(devs, { networkClusterIds: NETS, collapsed: { 1: false }, expandedFamilies: new Set(['gwa']) }), '1');
+        expect(c.links.filter((x) => x.gatewayUid === 'gwa')).toHaveLength(CARD_CAP + 6);
+        // The family costs 1 + RELAYED_SHOWN (6), leaving 17 direct cards.
+        expect(c.items.filter((it) => it.type === 'card' && it.role === 'direct')).toHaveLength(CARD_CAP - 7);
+        expect(c.capped).toBe(30 - (CARD_CAP - 7));
+    });
 });
 
 describe('compact (zoomed out)', () => {

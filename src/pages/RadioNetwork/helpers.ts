@@ -1,5 +1,5 @@
 /**
- * Pure helpers for the Radio network page: words for kinds, health and radio types, the
+ * Pure helpers for the Network tab: words for kinds, health and radio types, the
  * device filters, cluster names, and how a ping result reads.
  */
 import type { TFunction } from 'i18next';
@@ -86,6 +86,12 @@ export interface DeviceFilters {
     network: 'all' | ClusterId;
 }
 
+/** Whether a health passes the health filter ("problems" = anything not live). */
+export function healthPasses(h: Health, f: HealthFilter): boolean {
+    if (f === 'all') { return true; }
+    return f === 'problems' ? h !== 'live' : h === f;
+}
+
 export const NO_FILTERS: DeviceFilters = { query: '', health: 'all', kind: 'all', network: 'all' };
 
 export const filtersActive = (f: DeviceFilters) =>
@@ -101,10 +107,7 @@ export interface MatchContext {
 /** Whether a device passes the toolbar's search and selects. Search covers callsign, user,
  * platform, network name and (admins only: viewers never get one) the IP address. */
 export function deviceMatches(d: RadioDevice, f: DeviceFilters, ctx: MatchContext): boolean {
-    if (f.health !== 'all') {
-        const h = healthOf(d, ctx.now, ctx.thresholds);
-        if (f.health === 'problems' ? h === 'live' : h !== f.health) { return false; }
-    }
+    if (!healthPasses(healthOf(d, ctx.now, ctx.thresholds), f.health)) { return false; }
     if (f.kind !== 'all' && d.kind !== f.kind) { return false; }
     if (f.network !== 'all' && d.cluster !== f.network) { return false; }
     const q = f.query.trim().toLowerCase();

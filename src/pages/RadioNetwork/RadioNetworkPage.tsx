@@ -398,6 +398,7 @@ export default function RadioNetworkPage() {
                                 thresholds={thresholds}
                                 now={now}
                                 matchUids={matchUids}
+                                healthFilter={filters.health}
                                 searchKey={filters.query.trim()}
                                 canEdit={canEdit}
                                 selectedUid={selectedUid}

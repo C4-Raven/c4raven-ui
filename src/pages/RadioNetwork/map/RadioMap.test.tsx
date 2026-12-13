@@ -307,7 +307,6 @@ describe('RadioMap federation layer', () => {
             { id: 'p2', name: 'Bravo Raven', enabled: true, status: 'waiting' as const, kind: null },
         ],
         users: [{ id: 1, username: 'alice', active: true, partners: ['p1'] }],
-        radios: [],
         orphans: [],
     };
     const red = (i: number, over: Partial<FederatedDevice> = {}): FederatedDevice => ({
@@ -334,6 +333,46 @@ describe('RadioMap federation layer', () => {
         // Our own user is not repeated on the partner's side.
         expect(within(alpha).queryByText('A')).toBeNull();
         expect(within(partnerGroup('bravo raven')).getByText('Federated server · Waiting to connect')).toBeInTheDocument();
+    });
+
+    it('applies the health filter and search to partner cards, but not the kind or network filter', () => {
+        const fed = [red(1), red(2, { last_heard: ago(300) })];
+        const base = { devices: [device('a'), device('b')], federation: fedRoutes, federatedDevices: fed };
+        // A kind or network filter (our devices only): partner cards stay lit.
+        const { rerender, p } = renderMap({ ...base, matchUids: new Set(['a']) });
+        expect(card('b').dataset.dimmed).toBe('true');
+        expect(card('remote:x1').dataset.dimmed).toBeUndefined();
+        expect(card('remote:x2').dataset.dimmed).toBeUndefined();
+        // The health filter dims partner cards that don't pass it.
+        rerender(<><RadioMap {...p} matchUids={new Set(['a'])} healthFilter="problems" /></>);
+        expect(card('remote:x1').dataset.dimmed).toBe('true');
+        expect(card('remote:x2').dataset.dimmed).toBeUndefined();
+        // The search still has to match too.
+        rerender(<><RadioMap {...p} matchUids={new Set()} healthFilter="problems" searchKey="RED-1" /></>);
+        expect(card('remote:x2').dataset.dimmed).toBe('true');
+    });
+
+    it('re-fits when partner servers first arrive, but not after the user moved the view', async () => {
+        const spy = vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1000);
+        const world = () => document.querySelector<HTMLElement>('[data-rm-world]')!.style.transform;
+        try {
+            const many = Array.from({ length: 8 }, (_, i) => ({ id: `p${i}`, name: `Partner ${i}`, enabled: true, status: 'connected' as const, kind: null }));
+            // Saved on at page load: on, but Users routing not loaded yet.
+            const { rerender, p } = renderMap({ devices: [device('a')], federation: null, federatedDevices: [] });
+            const before = world();
+            rerender(<><RadioMap {...p} federation={{ ...fedRoutes, partners: many.slice(0, 4) }} /></>);
+            const afterArrive = world();
+            expect(afterArrive).not.toBe(before);
+            // The user zooms by hand: a later change in partners leaves the view alone.
+            await userEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
+            const moved = world();
+            rerender(<><RadioMap {...p} federation={{ ...fedRoutes, partners: many }} /></>);
+            expect(world()).toBe(moved);
+            // Fit to view hands framing back to the map.
+            await userEvent.click(screen.getByRole('button', { name: 'Fit to view' }));
+            rerender(<><RadioMap {...p} federation={{ ...fedRoutes, partners: many.slice(0, 4) }} /></>);
+            expect(world()).toBe(afterArrive);
+        } finally { spy.mockRestore(); }
     });
 
     it('shows an empty partner and offers no edit, ping or add range there', () => {
@@ -462,7 +501,6 @@ describe('many partner servers', () => {
     const routes = {
         partners: names.map((n, i) => ({ id: `p${i}`, name: n, enabled: true, status: (i === 2 ? 'error' : 'connected') as 'error' | 'connected', kind: null })),
         users: [],
-        radios: [],
         orphans: [],
     };
     const fedDevs: FederatedDevice[] = [

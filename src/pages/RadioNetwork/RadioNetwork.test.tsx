@@ -618,7 +618,7 @@ describe('Radio network page: empty and error states', () => {
 });
 
 describe('Radio network page: federation switch', () => {
-    const routes = { partners: [{ id: 'p1', name: 'Alpha', enabled: true, status: 'connected', kind: null }], users: [], radios: [], orphans: [] };
+    const routes = { partners: [{ id: 'p1', name: 'Alpha', enabled: true, status: 'connected', kind: null }], users: [], orphans: [] };
 
     it('is off by default and asks for nothing', async () => {
         await renderPage();

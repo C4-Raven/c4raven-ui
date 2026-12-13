@@ -61,6 +61,7 @@ import {
     type ServerPorts,
     type Thresholds,
 } from '../types';
+import { healthPasses, type HealthFilter } from '../helpers';
 import {
     ATTENTION_GAP,
     ATTENTION_ROW_H,
@@ -98,6 +99,12 @@ export interface RadioMapProps {
     now: number;
     /** Devices passing the search and filters; null = nothing active (nothing dimmed). */
     matchUids: ReadonlySet<string> | null;
+    /**
+     * The page's health filter. Partner devices aren't in matchUids (the page filters our
+     * devices only): the map applies this filter and the search to them itself, while the kind
+     * and network filters (which partner devices have no value for) leave them undimmed.
+     */
+    healthFilter?: HealthFilter;
     /** Trimmed search text; non-empty opens clusters and families holding a match and frames them. */
     searchKey: string;
     /** False for read-only admins: ranges hidden, edit / add / ping-all disabled. */
@@ -270,12 +277,17 @@ function cardView(d: RadioDevice, now: number, thresholds: Thresholds, gatewayCa
     };
 }
 
+/** A partner-side device's health; the server worked it out when it had no time to give. */
+function remoteHealth(d: RemoteDevice, now: number, thresholds: Thresholds): Health {
+    const age = ageSeconds(d.remote.last_heard, now);
+    return age === null ? d.remote.health : healthOfAge(age, thresholds);
+}
+
 /** A partner-side device's card: the hub tells us little, so callsign, health and age. */
 function remoteCardView(d: RemoteDevice, now: number, thresholds: Thresholds): CardView {
     const f = d.remote;
     const age = ageSeconds(f.last_heard, now);
-    // The server worked out health when it had no time to give.
-    const health = age === null ? f.health : healthOfAge(age, thresholds);
+    const health = remoteHealth(d, now, thresholds);
     let ageText = t('never');
     if (age !== null) { ageText = formatAge(age); } else if (health !== 'lost') { ageText = t('recently'); }
     const server = d.server || t('Unknown server');
@@ -669,6 +681,7 @@ export function RadioMap({
     thresholds = DEFAULT_THRESHOLDS,
     now,
     matchUids: localMatchUids,
+    healthFilter = 'all',
     searchKey,
     canEdit,
     selectedUid = null,
@@ -707,6 +720,8 @@ export function RadioMap({
     const zoomRef = useRef(zoom);
     zoomRef.current = zoom;
     const needsFit = useRef(true);
+    /** The user panned or zoomed by hand since the last whole-map fit: automatic fits stop. */
+    const userMoved = useRef(false);
     const lastFitSearch = useRef('');
     const pendingFocus = useRef<string | null>(null);
     // Zoomed out, cards become dots. Two thresholds, so a fit that lands near the line
@@ -726,17 +741,20 @@ export function RadioMap({
     const partnerById = useMemo(() => new Map((fed?.clusters ?? []).map((c) => [c.id, c])), [fed]);
     const remoteByUid = useMemo(() => new Map((fed?.devices ?? []).map((d) => [d.uid, d])), [fed]);
     const layoutDevices: LayoutDevice[] = useMemo(() => (fed?.devices.length ? [...devices, ...fed.devices] : devices), [devices, fed]);
-    // The page filters our devices only; the search text also finds partner devices
-    // (by callsign, user or server). Other filters don't apply to them, so they dim.
+    // The page filters our devices only. Partner devices match here: the search finds them
+    // by callsign, user or server and the health filter applies to them; the kind and
+    // network filters don't (partner devices have neither), so those leave them lit.
     const matchUids = useMemo(() => {
-        if (!localMatchUids || !fed?.devices.length || !searchKey) { return localMatchUids; }
+        if (!localMatchUids || !fed?.devices.length) { return localMatchUids; }
         const q = searchKey.toLowerCase();
         const out = new Set(localMatchUids);
         fed.devices.forEach((d) => {
-            if ([d.callsign, d.remote.user, d.server].some((v) => v && v.toLowerCase().includes(q))) { out.add(d.uid); }
+            if (q && ![d.callsign, d.remote.user, d.server].some((v) => v && v.toLowerCase().includes(q))) { return; }
+            if (!healthPasses(remoteHealth(d, now, thresholds), healthFilter)) { return; }
+            out.add(d.uid);
         });
         return out;
-    }, [localMatchUids, fed, searchKey]);
+    }, [localMatchUids, fed, searchKey, healthFilter, now, thresholds]);
 
     // ---- Layout: structure only ----
     const searchHits = searchKey && matchUids ? matchUids : null;
@@ -889,6 +907,7 @@ export function RadioMap({
     }, [boardWidth]);
 
     const fitAll = useCallback(() => {
+        userMoved.current = false;
         // Two corners, sized 0x0: fitView frames the whole bounding box.
         fitWith((l) => ({ pts: [{ x: l.bounds.minX, y: l.bounds.minY }, { x: l.bounds.maxX, y: l.bounds.maxY }], w: 0, h: 0 }));
     }, [fitWith]);
@@ -910,6 +929,18 @@ export function RadioMap({
         fitAll();
     }, [layerOn, fitAll]);
 
+    // Partner boxes arrive after the switch (Users routing and the topology load on their
+    // own), and partners come and go: re-fit when the set of partner boxes changes, unless
+    // the user has moved the view by hand since the last fit.
+    const partnerKey = partnerClusterIds.join('|');
+    const lastPartnerKey = useRef(partnerKey);
+    useLayoutEffect(() => {
+        if (lastPartnerKey.current === partnerKey) { return; }
+        lastPartnerKey.current = partnerKey;
+        if (!layerOn || userMoved.current || boardWidth <= 0) { return; }
+        fitAll();
+    }, [partnerKey, layerOn, boardWidth, fitAll]);
+
     // A new search frames its matches (never past 100%).
     useLayoutEffect(() => {
         if (!searchKey) { lastFitSearch.current = ''; return; }
@@ -923,6 +954,7 @@ export function RadioMap({
         const current = zoomRef.current;
         const next = Math.round(Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, current + delta)) * 100) / 100;
         if (next === current) { return; }
+        userMoved.current = true;
         const k = next / current;
         const p = panRef.current;
         setZoom(next);
@@ -968,6 +1000,7 @@ export function RadioMap({
     function onBoardPointerMove(e: React.PointerEvent<HTMLDivElement>) {
         const d = panDragRef.current;
         if (!d) { return; }
+        if (e.clientX !== d.x || e.clientY !== d.y) { userMoved.current = true; }
         setPan({ x: d.px + e.clientX - d.x, y: d.py + e.clientY - d.y });
     }
     function onBoardPointerUp() {

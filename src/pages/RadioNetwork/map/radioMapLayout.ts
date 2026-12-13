@@ -273,14 +273,18 @@ function layoutClusterContents(
         // Over the cap, a whole family waits in the panel unless search reaches into it.
         if (budget <= 0 && !hit(g.uid) && !relHit) { return; }
         budget -= 1;
-        // A family the user opened is drawn whole (and counts toward the cap).
-        const open = expandedFamilies.has(g.uid) || relHit;
-        let shown = open ? rel : rel.slice(0, Math.min(RELAYED_SHOWN, Math.max(0, budget)));
+        // A family is one block: it costs the cap what it shows closed (the gateway and up
+        // to RELAYED_SHOWN relayed cards), opened or not, so opening a family never pushes
+        // other cards into "+N more". An opened family is drawn whole, even past the cap.
+        const closedShown = Math.min(RELAYED_SHOWN, rel.length, Math.max(0, budget));
+        let shown = expandedFamilies.has(g.uid) ? rel : rel.slice(0, closedShown);
         if (relHit && !expandedFamilies.has(g.uid)) {
             // Search opens the family but still keeps to the cap, plus every hit.
             shown = rel.filter((r, i) => i < Math.max(0, budget) || hit(r.uid));
+            budget -= shown.length;
+        } else {
+            budget -= closedShown;
         }
-        budget -= shown.length;
         const hidden = rel.length - shown.length;
         familyHidden += hidden;
         const stackH = shown.length > 0 ? shown.length * (ch + dims.familyGap) - dims.familyGap : ch;
