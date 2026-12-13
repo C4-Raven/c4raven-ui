@@ -33,7 +33,7 @@
     color: var(--raven-text-muted);
 }
 
-/* ---- Radio networks list: a hairline row list inside one Panel ---- */
+/* ---- Networks list: a hairline row list inside one Panel ---- */
 .netHead,
 .netRow {
     display: grid;
@@ -80,8 +80,14 @@
     color: var(--raven-text-muted);
 }
 
-/* Below sm the rows stack as cards. */
-@media (max-width: 48em) {
+/* The rows need about 900px. They stack as cards when the list is narrower than that,
+   measured on the list itself (not the window), since the navbar takes 264px from it:
+   an 800px window leaves under 500px. */
+.netList {
+    container-type: inline-size;
+}
+
+@container (max-width: 56rem) {
     .netHead {
         display: none;
     }

@@ -158,7 +158,7 @@ export function NetworksSection({
                     />
                 </Panel>
             ) : (
-                <Panel p={0}>
+                <Panel p={0} className={classes.netList}>
                     <div className={classes.netHead} aria-hidden>
                         <span>{t('Name')}</span>
                         <span>{t('Address range')}</span>
