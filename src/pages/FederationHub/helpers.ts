@@ -375,6 +375,10 @@ export const CHECK_ORDER = [
     'dns', 'tcp', 'connected', 'traffic_flowing', 'ca_expiry',
 ] as const;
 
+/** Check codes the server adds after CHECK_ORDER only when they apply (no placeholder):
+ * routing_not_applied when the partner's share rule isn't what Users routing set. */
+export const CONDITIONAL_CHECKS = ['routing_not_applied'] as const;
+
 /** Level of a check; older servers sent only `ok`. */
 export function checkLevel(c: Pick<CheckItem, 'ok'> & { level?: CheckLevel | string }): CheckLevel {
     if (c.level === 'ok' || c.level === 'warning' || c.level === 'error' || c.level === 'skipped' || c.level === 'info') { return c.level; }
@@ -467,6 +471,7 @@ const ERROR_TEXT: Record<string, string> = {
     nothing_to_change: 'Nothing was changed.',
     outgoing_exists: 'This hub already connects to that address.',
     own_ca: 'That is this hub\'s own certificate. Upload the other server\'s CA certificate instead.',
+    own_ca_missing: 'This hub\'s own certificate isn\'t in the active policy, so users can\'t be routed. Press Repair first.',
     own_ca_missing_from_policy: 'This policy leaves out this server\'s own certificate, so this Raven\'s own bridge would be cut off.',
     own_ca_unknown: 'The Federation Hub doesn\'t report its own certificate. Its installation may be incomplete.',
     partially_applied: 'The Federation Hub may already be enforcing part of this change. The policy and certificate were left in place.',

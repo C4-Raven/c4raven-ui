@@ -50,6 +50,7 @@ import { caInUseNodes, errorCode } from './advanced/api';
 import {
     caWarnings,
     CHECK_ORDER,
+    CONDITIONAL_CHECKS,
     checksSummary,
     checkView,
     directionLabel,
@@ -386,7 +387,7 @@ describe('contract: no unmapped codes (scanned from the server source)', () => {
     });
 
     it('knows every check code, in the order the server returns them', () => {
-        expect([...serverCodes.check_codes].sort()).toEqual([...CHECK_ORDER].sort());
+        expect([...serverCodes.check_codes].sort()).toEqual([...CHECK_ORDER, ...CONDITIONAL_CHECKS].sort());
     });
 
     it('half-changed codes point the admin to Advanced', () => {
