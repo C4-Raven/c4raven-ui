@@ -3,12 +3,16 @@ import {
     buildCreateForm,
     caWarnings,
     checksSummary,
+    checkView,
     cleanFilter,
     commonName,
     describeChanges,
-    filterWarnings,
     outgoingClash,
+    problemColor,
     problemText,
+    problemTextColor,
+    receiveFilterWarning,
+    sendSummary,
     shareSummary,
     shortFingerprint,
     statusView,
@@ -73,7 +77,6 @@ function draft(over: Partial<WizardDraft> = {}): WizardDraft {
         direction: 'we_dial',
         host: 'county.example.org',
         port: 9102,
-        share: { ...EVERYTHING },
         receive: { ...EVERYTHING },
         interconnected: false,
         ...over,
@@ -160,9 +163,10 @@ describe('filters', () => {
     });
     it('warns about group filters on Raven-sourced traffic (G12)', () => {
         const limited = { type: 'allowed' as const, allowed: ['A'], disallowed: [] };
-        expect(filterWarnings('tak_server', limited, limited)).toEqual({ share: true, receive: false });
-        expect(filterWarnings('raven_hub', EVERYTHING, limited)).toEqual({ share: false, receive: true });
-        expect(filterWarnings('raven_hub', EVERYTHING, EVERYTHING)).toEqual({ share: false, receive: false });
+        expect(receiveFilterWarning('tak_server', limited)).toBe(false);
+        expect(receiveFilterWarning('raven_hub', limited)).toBe(true);
+        expect(receiveFilterWarning('raven_hub', EVERYTHING)).toBe(false);
+        expect(receiveFilterWarning('raven_hub', { type: 'none', allowed: [], disallowed: [] })).toBe(false);
     });
 });
 
@@ -218,7 +222,7 @@ describe('wizard', () => {
         expect(wizardStepOf(validateWizard(draft({ kind: null }), [], t))).toBe('type');
         expect(wizardStepOf(validateWizard(draft({ caFile: null, ca: null }), [], t))).toBe('certs');
         expect(wizardStepOf(validateWizard(draft({ host: 'https://x' }), [], t))).toBe('connect');
-        expect(wizardStepOf(validateWizard(draft({ share: { type: 'allowed', allowed: [], disallowed: [] } }), [], t))).toBe('share');
+        expect(wizardStepOf(validateWizard(draft({ receive: { type: 'allowed', allowed: [], disallowed: [] } }), [], t))).toBe('share');
     });
     it('ignores host and port when they dial us', () => {
         expect(validateWizard(draft({ direction: 'they_dial', host: '', port: '' }), [], t)).toEqual({});
@@ -228,8 +232,8 @@ describe('wizard', () => {
         expect(errs.host).toContain('Raven North');
         expect(outgoingClash('north.example.org', 9102, [partner()], 'p1')).toBeUndefined();
     });
-    it('builds the multipart body', () => {
-        const form = buildCreateForm(draft({ share: { type: 'allGroups', allowed: ['junk'], disallowed: [] } }));
+    it('builds the multipart body, without a share filter (Users routing decides what we send)', () => {
+        const form = buildCreateForm(draft({ receive: { type: 'allGroups', allowed: ['junk'], disallowed: [] } }));
         expect(form.get('name')).toBe('County');
         expect(form.get('kind')).toBe('raven_hub');
         expect(form.get('direction')).toBe('we_dial');
@@ -237,7 +241,8 @@ describe('wizard', () => {
         expect(form.get('port')).toBe('9102');
         expect(form.get('interconnected')).toBe('false');
         expect(form.get('ca_file')).toBeInstanceOf(File);
-        expect(JSON.parse(String(form.get('share')))).toEqual(EVERYTHING);
+        expect(JSON.parse(String(form.get('receive')))).toEqual(EVERYTHING);
+        expect(form.has('share')).toBe(false);
     });
     it('reuses an already-trusted CA by uid and leaves out host for they_dial', () => {
         const form = buildCreateForm(draft({ direction: 'they_dial', ca: ca({ already_trusted: true }) }));
@@ -250,6 +255,52 @@ describe('wizard', () => {
         expect(lines.some((l) => l.includes('county.example.org:9102'))).toBe(true);
         expect(lines.some((l) => l.includes('"Tak"'))).toBe(true);
         expect(lines.some((l) => l.includes('everything'))).toBe(true);
+        expect(lines.some((l) => l.startsWith('Share nothing with County yet') && l.includes('Users routing'))).toBe(true);
+    });
+});
+
+describe('sendSummary (Users routing decides what we send)', () => {
+    const token = { type: 'allowed' as const, allowed: ['raven-route-0123456789ab'], disallowed: [] };
+    it('reads an unrouted partner as "Nothing shared", in gray, never as an error', () => {
+        const s = sendSummary(partner({ routed_users: 0 }), t);
+        expect(s.label).toBe('Nothing shared');
+        expect(s.color).toBe('gray');
+        expect(s.detail).toMatch(/^No users routed, so nothing is shared/);
+        expect(s.detail).toContain('Users routing tab');
+    });
+    it('counts routed users and never shows the route token filter', () => {
+        expect(sendSummary(partner({ share: token, routed_users: 1 }), t)).toMatchObject({ label: '1 routed user', color: 'indigo' });
+        const many = sendSummary(partner({ share: token, routed_users: 3 }), t);
+        expect(many.label).toBe('3 routed users');
+        expect(many.detail).not.toContain('raven-route');
+    });
+    it('falls back to the share filter for servers that don\'t report routed users', () => {
+        expect(sendSummary(partner(), t).label).toBe('All groups');
+    });
+});
+
+describe('informational checks', () => {
+    it('shows an info check as a blue note, never as Failed, and leaves it out of the totals', () => {
+        const info = { code: 'users_routed', ok: false, level: 'info' as const };
+        expect(checkView(info, t)).toMatchObject({ level: 'info', color: 'blue', label: 'Note' });
+        expect(checksSummary([info, { code: 'dns', ok: true, level: 'ok' as const }])).toEqual({
+            total: 1, passed: 1, warnings: [], failed: [], skipped: 0, connected: false,
+        });
+        // An unknown future level still falls back on ok
+        expect(checkView({ ok: false, level: 'whatever' }, t).level).toBe('error');
+    });
+});
+
+describe('problem colours', () => {
+    it('shows "no users routed" as a blue note, faults in red or yellow, unknown codes in yellow', () => {
+        expect(problemColor('no_users_routed')).toBe('blue');
+        expect(problemText('no_users_routed', t)).toMatch(/^No users routed, so nothing is shared/);
+        expect(problemColor('no_rule_out')).toBe('red');
+        expect(problemColor('ca_expiring')).toBe('yellow');
+        expect(problemColor('some_future_code')).toBe('yellow');
+        expect(problemTextColor('ca_expiring')).toBe('yellow.8');
+        expect(problemTextColor('no_users_routed')).toBe('blue');
+        expect(problemTextColor('no_rule_out')).toBe('red');
     });
 });
 

@@ -133,7 +133,7 @@ describe('contract: overview', () => {
             expect(isKnownProblem(code), code).toBe(true);
             expectReadable(problemText(code, t));
             expect(problemText(code, t)).not.toMatch(/_/);
-            expect(['red', 'yellow']).toContain(problemColor(code));
+            expect(['red', 'yellow', 'blue']).toContain(problemColor(code));
         }
     });
 
@@ -260,7 +260,7 @@ describe('contract: wizard helpers', () => {
 
         const draft = {
             kind: 'other' as const, caFile: null, ca: inspects.own, name: 'Mine', direction: 'they_dial' as const,
-            host: '', port: 9102 as const, share: { type: 'allGroups' as const, allowed: [], disallowed: [] },
+            host: '', port: 9102 as const,
             receive: { type: 'allGroups' as const, allowed: [], disallowed: [] }, interconnected: false,
         };
         expect(validateWizard(draft, live, t).ca).toMatch(/our own certificate/);

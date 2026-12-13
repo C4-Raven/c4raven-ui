@@ -48,7 +48,10 @@
     "own_ca_unknown",
     "partially_applied",
     "rollback_failed",
-    "they_already_dial"
+    "routes_not_saved",
+    "routes_unreadable",
+    "they_already_dial",
+    "unknown_user"
   ],
   "problem_codes": [
     "both_sides_dial",
@@ -62,11 +65,14 @@
     "no_active_policy",
     "no_rule_in",
     "no_rule_out",
+    "no_users_routed",
     "own_ca_missing",
-    "own_ca_unknown"
+    "own_ca_unknown",
+    "routing_not_applied"
   ],
   "source": [
     "raven/fedhub_partners.py",
-    "raven/blueprints/raven_api/federation_hub_api.py"
+    "raven/blueprints/raven_api/federation_hub_api.py",
+    "raven/fedhub_routing.py"
   ]
 }

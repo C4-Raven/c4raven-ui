@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Box, Button, Group, Loader, Progress, Stack, Text, ThemeIcon } from '@mantine/core';
-import { ArrowClockwise20Regular, CheckmarkCircle20Regular, DismissCircle20Regular, ErrorCircle20Regular, SubtractCircle20Regular, Warning20Regular, Wrench20Regular } from '@fluentui/react-icons';
+import { ArrowClockwise20Regular, CheckmarkCircle20Regular, DismissCircle20Regular, ErrorCircle20Regular, Info20Regular, SubtractCircle20Regular, Warning20Regular, Wrench20Regular } from '@fluentui/react-icons';
 import { useTranslation } from 'react-i18next';
 import { extractError } from '../ServerRequests/shared';
 import { checkPartner } from './api';
@@ -15,6 +15,7 @@ const LEVEL_ICON: Record<CheckView['level'], typeof Warning20Regular> = {
     warning: Warning20Regular,
     skipped: SubtractCircle20Regular,
     error: DismissCircle20Regular,
+    info: Info20Regular,
 };
 
 /**

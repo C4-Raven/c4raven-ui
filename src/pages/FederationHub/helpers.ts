@@ -3,19 +3,20 @@
  * be unit tested. Anything user-facing goes through the `t` passed in; the
  * English text is the i18n key.
  */
-import type {
-    CaInspect,
-    CheckItem,
-    CheckLevel,
-    Direction,
-    Handoff,
-    Overview,
-    Partner,
-    PartnerErrorBody,
-    PartnerKind,
-    PartnerStatus,
-    ShareFilter,
-    ShareType,
+import {
+    INFO_PROBLEM_CODES,
+    type CaInspect,
+    type CheckItem,
+    type CheckLevel,
+    type Direction,
+    type Handoff,
+    type Overview,
+    type Partner,
+    type PartnerErrorBody,
+    type PartnerKind,
+    type PartnerStatus,
+    type ShareFilter,
+    type ShareType,
 } from './types';
 
 export type T = (key: string, options?: Record<string, unknown>) => string;
@@ -138,6 +139,29 @@ export function shareSummary(filter: ShareFilter | null | undefined, t: T): Shar
     }
 }
 
+/**
+ * "We send" for a partner. Users routing is the only way to share: a partner with no
+ * routed users gets nothing from here and what it sends reaches no one here. Its share
+ * rule is Raven's routing plumbing, so it's never shown. Servers that don't report
+ * routed_users (older than Users routing) still show their share filter.
+ */
+export function sendSummary(partner: Pick<Partner, 'share' | 'routed_users'>, t: T): ShareSummary {
+    const routed = partner.routed_users;
+    if (typeof routed !== 'number') { return shareSummary(partner.share, t); }
+    if (routed <= 0) {
+        return {
+            label: t('Nothing shared'),
+            color: 'gray',
+            detail: t('No users routed, so nothing is shared either way. Add users on the Users routing tab to start sharing with this server.'),
+        };
+    }
+    return {
+        label: routed === 1 ? t('1 routed user') : t('{{count}} routed users', { count: routed }),
+        color: 'indigo',
+        detail: t('Only the users routed to this server send to it and receive what it sends.'),
+    };
+}
+
 /** Plain-English sentence for the review step. */
 export function shareSentence(filter: ShareFilter, t: T): string {
     switch (filter.type) {
@@ -168,17 +192,13 @@ export function validateFilter(filter: ShareFilter, t: T): string | undefined {
 
 /**
  * G12: Raven's bridge never labels traffic with federation groups, so any
- * edge whose SOURCE is a Raven must be allGroups or nothing flows. Our share
- * (own -> partner) always starts at this Raven; the receive edge starts at
- * the partner, which matters when the partner is a Raven too.
+ * edge whose SOURCE is a Raven must be allGroups or nothing flows. The receive
+ * edge starts at the partner, which matters when the partner is a Raven too.
+ * (Our share edge is set by Users routing, never by a group filter.)
  */
-export function filterWarnings(kind: PartnerKind, share: ShareFilter, receive: ShareFilter): { share: boolean; receive: boolean } {
+export function receiveFilterWarning(kind: PartnerKind, receive: ShareFilter): boolean {
     // 'none' (no rule at all) gets its own, stronger message; it isn't a group filter.
-    const grouped = (f: ShareFilter) => f.type !== 'allGroups' && f.type !== 'none';
-    return {
-        share: grouped(share),
-        receive: kind === 'raven_hub' && grouped(receive),
-    };
+    return kind === 'raven_hub' && receive.type !== 'allGroups' && receive.type !== 'none';
 }
 
 function hexOf(sha256: string | null | undefined): string {
@@ -295,24 +315,36 @@ const PROBLEM_TEXT: Record<string, string> = {
     ca_not_trusted: 'The hub no longer trusts this partner\'s certificate, so it refuses their connection.',
     no_rule_out: 'Nothing is sent to this partner: the active policy has no rule for it.',
     no_rule_in: 'Nothing is accepted from this partner: the active policy has no rule for it.',
-    filter_not_all_groups: 'A group filter is set on traffic from a Raven. Raven doesn\'t label traffic with groups, so nothing passes the filter. Share Everything instead.',
+    filter_not_all_groups: 'A group filter is set on traffic from a Raven. Raven doesn\'t label traffic with groups, so nothing passes the filter. Edit the partner and accept Everything from them.',
     both_sides_dial: 'Both servers are dialling each other. The hub drops the duplicate, so the link keeps dropping. Turn off the connection on one side.',
     ca_expired: 'This partner\'s certificate has expired.',
     ca_expiring: 'This partner\'s certificate expires soon.',
+    no_users_routed: 'No users routed, so nothing is shared with this server. Add users on the Users routing tab to start sharing.',
+    routing_not_applied: 'This server\'s share setting was changed outside Users routing, for example in the Federation Hub\'s own console, so routed users\' data may reach the wrong servers. Save this server\'s users again in Users routing, or press Repair.',
 };
 
-/** Problems that stop traffic (red); the rest are warnings (yellow). */
+/** Problems that stop traffic (red); notes (blue) are expected states; the rest are warnings (yellow). */
 const BLOCKING_PROBLEMS = new Set([
     'hub_unreachable', 'hub_error', 'own_ca_unknown', 'no_active_policy', 'own_ca_missing',
     'ca_not_trusted', 'no_rule_out', 'no_rule_in', 'both_sides_dial', 'ca_expired',
 ]);
+const INFO_PROBLEMS = new Set<string>(INFO_PROBLEM_CODES);
 
 export function isKnownProblem(code: string): boolean {
     return code in PROBLEM_TEXT;
 }
 
-export function problemColor(code: string): 'red' | 'yellow' {
-    return BLOCKING_PROBLEMS.has(code) ? 'red' : 'yellow';
+export type ProblemColor = 'red' | 'yellow' | 'blue';
+
+export function problemColor(code: string): ProblemColor {
+    if (BLOCKING_PROBLEMS.has(code)) { return 'red'; }
+    return INFO_PROBLEMS.has(code) ? 'blue' : 'yellow';
+}
+
+/** Mantine text colour for a problem line (yellow text needs a darker shade to be readable). */
+export function problemTextColor(code: string): string {
+    const c = problemColor(code);
+    return c === 'yellow' ? 'yellow.8' : c;
 }
 
 /** Plain-English text for a problem code (unknown codes are made readable). */
@@ -345,15 +377,15 @@ export const CHECK_ORDER = [
 
 /** Level of a check; older servers sent only `ok`. */
 export function checkLevel(c: Pick<CheckItem, 'ok'> & { level?: CheckLevel | string }): CheckLevel {
-    if (c.level === 'ok' || c.level === 'warning' || c.level === 'error' || c.level === 'skipped') { return c.level; }
+    if (c.level === 'ok' || c.level === 'warning' || c.level === 'error' || c.level === 'skipped' || c.level === 'info') { return c.level; }
     return c.ok ? 'ok' : 'error';
 }
 
 export interface CheckView {
     level: CheckLevel;
-    color: 'green' | 'yellow' | 'red' | 'gray';
+    color: 'green' | 'yellow' | 'red' | 'gray' | 'blue';
     label: string;
-    /** Show the fix line (only for warnings and errors). */
+    /** Show the fix line (warnings, errors, and notes, whose "fix" is the next step). */
     showFix: boolean;
 }
 
@@ -362,17 +394,18 @@ export function checkView(c: Pick<CheckItem, 'ok'> & { level?: CheckLevel | stri
         case 'ok': return { level: 'ok', color: 'green', label: t('Passed'), showFix: false };
         case 'warning': return { level: 'warning', color: 'yellow', label: t('Warning'), showFix: true };
         case 'skipped': return { level: 'skipped', color: 'gray', label: t('Not applicable'), showFix: false };
+        case 'info': return { level: 'info', color: 'blue', label: t('Note'), showFix: true };
         default: return { level: 'error', color: 'red', label: t('Failed'), showFix: true };
     }
 }
 
-/** Skipped checks don't count towards the total. */
+/** Skipped checks and notes (info) don't count towards the total. */
 export function checksSummary(checks: (Pick<CheckItem, 'code' | 'ok'> & { level?: CheckLevel | string })[]): {
     total: number; passed: number; warnings: string[]; failed: string[]; skipped: number; connected: boolean;
 } {
     const levels = checks.map((c) => ({ code: c.code, level: checkLevel(c) }));
     return {
-        total: levels.filter((c) => c.level !== 'skipped').length,
+        total: levels.filter((c) => c.level !== 'skipped' && c.level !== 'info').length,
         passed: levels.filter((c) => c.level === 'ok').length,
         warnings: levels.filter((c) => c.level === 'warning').map((c) => c.code),
         failed: levels.filter((c) => c.level === 'error').map((c) => c.code),
@@ -438,6 +471,9 @@ const ERROR_TEXT: Record<string, string> = {
     own_ca_unknown: 'The Federation Hub doesn\'t report its own certificate. Its installation may be incomplete.',
     partially_applied: 'The Federation Hub may already be enforcing part of this change. The policy and certificate were left in place.',
     rollback_failed: 'The Federation Hub may be half changed: the change failed and the previous policy couldn\'t be restored.',
+    routes_not_saved: 'The user routes couldn\'t be saved. Open the Users routing tab and check which users are routed to this server.',
+    routes_unreadable: 'Raven couldn\'t read which users are routed, so nothing was changed. Try again.',
+    unknown_user: 'Some of those users can\'t be routed: they were deleted, or they are federated accounts. Reload the page and try again.',
     they_already_dial: 'That server is already connected to us, so we mustn\'t connect to it as well. Choose "They connect to us".',
 };
 
@@ -596,12 +632,12 @@ export interface WizardDraft {
     direction: Direction | null;
     host: string;
     port: number | '';
-    share: ShareFilter;
+    /** What we accept from them. What we send is Users routing's (nothing until users are routed). */
     receive: ShareFilter;
     interconnected: boolean;
 }
 
-export type WizardErrors = Partial<Record<'kind' | 'ca' | 'name' | 'direction' | 'host' | 'port' | 'share' | 'receive', string>>;
+export type WizardErrors = Partial<Record<'kind' | 'ca' | 'name' | 'direction' | 'host' | 'port' | 'receive', string>>;
 
 export function validateWizard(draft: WizardDraft, partners: Partner[], t: T, now: Date = new Date()): WizardErrors {
     const e: WizardErrors = {};
@@ -631,9 +667,7 @@ export function validateWizard(draft: WizardDraft, partners: Partner[], t: T, no
             if (clash) { e.host = t('The partner "{{name}}" already connects to this address', { name: clash.name, interpolation: { escapeValue: false } }); }
         }
     }
-    const shareErr = validateFilter(draft.share, t);
     const receiveErr = validateFilter(draft.receive, t);
-    if (shareErr) { e.share = shareErr; }
     if (receiveErr) { e.receive = receiveErr; }
     return e;
 }
@@ -642,7 +676,7 @@ export function wizardStepOf(errors: WizardErrors): WizardStep | null {
     if (errors.kind) { return 'type'; }
     if (errors.ca || errors.name) { return 'certs'; }
     if (errors.direction || errors.host || errors.port) { return 'connect'; }
-    if (errors.share || errors.receive) { return 'share'; }
+    if (errors.receive) { return 'share'; }
     return null;
 }
 
@@ -651,7 +685,7 @@ export function stepHasError(step: WizardStep, errors: WizardErrors): boolean {
         case 'type': return !!errors.kind;
         case 'certs': return !!(errors.ca || errors.name);
         case 'connect': return !!(errors.direction || errors.host || errors.port);
-        case 'share': return !!(errors.share || errors.receive);
+        case 'share': return !!errors.receive;
         default: return false;
     }
 }
@@ -663,7 +697,10 @@ export function cleanFilter(f: ShareFilter): ShareFilter {
     return { type: f.type, allowed, disallowed };
 }
 
-/** Multipart body for POST /api/fedhub/partners. */
+/**
+ * Multipart body for POST /api/fedhub/partners. No `share`: Users routing sets what we send,
+ * and a new partner has no routed users, so it gets nothing until some are added.
+ */
 export function buildCreateForm(draft: WizardDraft): FormData {
     const form = new FormData();
     form.append('name', draft.name.trim());
@@ -679,7 +716,6 @@ export function buildCreateForm(draft: WizardDraft): FormData {
         form.append('port', String(draft.port));
     }
     form.append('interconnected', draft.interconnected ? 'true' : 'false');
-    form.append('share', JSON.stringify(cleanFilter(draft.share)));
     form.append('receive', JSON.stringify(cleanFilter(draft.receive)));
     return form;
 }
@@ -701,8 +737,8 @@ export function describeChanges(draft: WizardDraft, ctx: { policy: string | null
     } else {
         lines.push(t('Nothing is dialled from here. The hub waits for {{name}} to connect to {{address}}.', { name, address: ctx.ourAddress, interpolation: { escapeValue: false } }));
     }
-    lines.push(t('Send them {{what}}.', { what: shareSentence(cleanFilter(draft.share), t), interpolation: { escapeValue: false } }));
-    lines.push(t('Accept from them {{what}}.', { what: shareSentence(cleanFilter(draft.receive), t), interpolation: { escapeValue: false } }));
+    lines.push(t('Share nothing with {{name}} yet: no users are routed to it. Afterwards, add users on the Users routing tab to start sharing.', { name, interpolation: { escapeValue: false } }));
+    lines.push(t('Accept from them {{what}}, delivered only to the users routed to them.', { what: shareSentence(cleanFilter(draft.receive), t), interpolation: { escapeValue: false } }));
     if (draft.interconnected) {
         lines.push(t('Let servers that use {{name}}\'s certificate authority exchange data with each other.', { name, interpolation: { escapeValue: false } }));
     }

@@ -1,14 +1,14 @@
 import React from 'react';
-import { ActionIcon, Alert, Badge, Button, Group, Menu, SimpleGrid, Stack, Switch, Text, Tooltip } from '@mantine/core';
+import { ActionIcon, Alert, Anchor, Badge, Button, Group, Menu, SimpleGrid, Stack, Switch, Text, Tooltip } from '@mantine/core';
 import { ArrowClockwise20Regular, ArrowDownLeft20Regular, ArrowDownload20Regular, ArrowUpRight20Regular, Delete20Regular, Edit20Regular, Info20Regular, MoreHorizontal20Regular, PlugDisconnected20Regular, Stethoscope20Regular, Warning20Regular } from '@fluentui/react-icons';
 import { useTranslation } from 'react-i18next';
-import { directionLabel, formatBytes, formatCount, isUnlinkedOutgoing, problemColor, problemText, shareSummary, unlinkedOutgoingHint } from './helpers';
+import { directionLabel, formatBytes, formatCount, isUnlinkedOutgoing, problemText, problemTextColor, sendSummary, shareSummary, unlinkedOutgoingHint } from './helpers';
 import { Panel } from '../../components/ui';
 import { ReadOnlyTip } from '../../components/ReadOnlyTip';
 import { KindIcon, StatusBadge } from './parts';
 import type { Partner } from './types';
 
-export default function PartnerCard({ partner, busy, readOnly = false, onEdit, onCheck, onReconnect, onRemove, onToggle, onStopDialling, onInstructions }: {
+export default function PartnerCard({ partner, busy, readOnly = false, onEdit, onCheck, onReconnect, onRemove, onToggle, onStopDialling, onInstructions, onOpenRouting }: {
     partner: Partner;
     busy?: boolean;
     /** Read-only admin: every control is shown but disabled (the More menu still opens, its items disabled). */
@@ -26,14 +26,18 @@ export default function PartnerCard({ partner, busy, readOnly = false, onEdit, o
     onStopDialling?: () => void;
     /** Download the other admin's instructions for this partner (kind and direction as set up). */
     onInstructions?: () => void;
+    /** Shows the Users routing tab. */
+    onOpenRouting?: () => void;
 }) {
     const { t } = useTranslation();
-    const share = shareSummary(partner.share, t);
+    const share = sendSummary(partner, t);
+    // Users routing is the only way to share: no routed users means nothing either way (expected, not a fault).
+    const unrouted = partner.routed_users === 0;
     const receive = shareSummary(partner.receive, t);
     const traffic = partner.traffic ?? { msgs_out: 0, msgs_in: 0, bytes_out: 0, bytes_in: 0 };
     const unlinked = isUnlinkedOutgoing(partner);
     const bothDial = partner.problems?.includes('both_sides_dial');
-    const otherProblems = (partner.problems ?? []).filter((code) => code !== 'both_sides_dial');
+    const otherProblems = (partner.problems ?? []).filter((code) => code !== 'both_sides_dial' && !(unrouted && code === 'no_users_routed'));
 
     return (
         <Panel
@@ -84,7 +88,7 @@ export default function PartnerCard({ partner, busy, readOnly = false, onEdit, o
                 <Group gap={6} wrap="wrap">
                     <Text size="xs" c="dimmed" w={70}>{t('We accept')}</Text>
                     <Tooltip label={receive.detail} multiline maw={300}>
-                        <Badge variant="light" color={receive.color} tt="none">{receive.label}</Badge>
+                        <Badge variant="light" color={unrouted ? 'gray' : receive.color} tt="none">{receive.label}</Badge>
                     </Tooltip>
                     {partner.interconnected && (
                         <Tooltip label={t('Servers under this partner\'s certificate authority can also talk to each other.')} multiline maw={280}>
@@ -128,6 +132,18 @@ export default function PartnerCard({ partner, busy, readOnly = false, onEdit, o
                 </Alert>
             )}
 
+            {unrouted && (
+                <Text size="xs" c="dimmed">
+                    {t('No users routed, so nothing is shared.')}
+                    {onOpenRouting && (
+                        <>
+                            {' '}
+                            <Anchor component="button" type="button" size="xs" onClick={onOpenRouting}>{t('Route users')}</Anchor>
+                        </>
+                    )}
+                </Text>
+            )}
+
             {unlinked && (
                 <Alert color="yellow" variant="light" icon={<Info20Regular />} py="xs">
                     <Text size="xs">{unlinkedOutgoingHint(t)}</Text>
@@ -137,7 +153,7 @@ export default function PartnerCard({ partner, busy, readOnly = false, onEdit, o
             {otherProblems.length > 0 && (
                 <Stack gap={4}>
                     {otherProblems.map((code) => (
-                        <Text key={code} size="xs" c={problemColor(code) === 'red' ? 'red' : 'yellow.8'}>{problemText(code, t)}</Text>
+                        <Text key={code} size="xs" c={problemTextColor(code)}>{problemText(code, t)}</Text>
                     ))}
                 </Stack>
             )}

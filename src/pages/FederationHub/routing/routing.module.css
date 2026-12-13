@@ -1,0 +1,233 @@
+/*
+ * Users routing tab. See DESIGN.md: flat, one surface level, colour-only transitions.
+ * Server boxes borrow the connection map's card tokens (FederationPolicyDiagram NodeCard)
+ * without its shadows, lift or glow. No lines or arrows join users to servers.
+ * Breakpoints: the grid collapses to one column at md (62em); the fixed phone bar is
+ * shown from JS below sm (48em), so tablets get one column without the overlay.
+ */
+
+.layout {
+    display: grid;
+    grid-template-columns: 300px minmax(0, 1fr);
+    gap: var(--mantine-spacing-md);
+    align-items: start;
+
+    @media (max-width: $mantine-breakpoint-md) {
+        grid-template-columns: 1fr;
+    }
+}
+
+.listPanel {
+    position: sticky;
+    top: var(--mantine-spacing-md);
+    display: flex;
+    flex-direction: column;
+    max-height: min(640px, calc(100dvh - 180px));
+
+    @media (max-width: $mantine-breakpoint-md) {
+        position: static;
+        max-height: none;
+    }
+}
+
+.listScroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+
+    @media (max-width: $mantine-breakpoint-md) {
+        max-height: 360px;
+    }
+}
+
+.userList {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.userRow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 40px;
+    padding: 0 var(--mantine-spacing-md);
+    border-bottom: 1px solid var(--raven-border);
+    cursor: pointer;
+    transition: background-color var(--raven-transition);
+
+    &:hover {
+        background-color: var(--raven-hover);
+    }
+
+    &[data-checked] {
+        background-color: var(--raven-selected);
+        border-inline-start: 3px solid var(--raven-accent);
+        padding-inline-start: calc(var(--mantine-spacing-md) - 3px);
+    }
+
+    &[data-disabled] {
+        cursor: default;
+    }
+
+    @media (max-width: $mantine-breakpoint-md) {
+        min-height: 44px;
+    }
+}
+
+.skipLink {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+
+    &:focus {
+        position: static;
+        width: auto;
+        height: auto;
+        clip-path: none;
+        padding: 4px var(--mantine-spacing-md);
+    }
+}
+
+/* Page-background area holding the boxes: NOT a surface (no Panel). */
+.board {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(264px, 1fr));
+    gap: var(--mantine-spacing-md);
+    align-items: start;
+    min-height: 420px;
+    margin: 0;
+    padding: var(--mantine-spacing-md);
+    list-style: none;
+    border: 1px solid var(--raven-border);
+    border-radius: var(--mantine-radius-md);
+    background-color: var(--raven-bg);
+
+    @media (max-width: $mantine-breakpoint-md) {
+        grid-template-columns: 1fr;
+        min-height: 0;
+        padding: var(--mantine-spacing-sm);
+    }
+}
+
+.boardBar {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--mantine-spacing-xs);
+    min-height: 30px;
+}
+
+.box {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    overflow: hidden;
+    background-color: var(--raven-surface);
+    border: 1px solid var(--raven-border-strong);
+    border-radius: var(--mantine-radius-md);
+    transition: border-color var(--raven-transition);
+
+    &:hover {
+        border-color: var(--raven-text-muted);
+    }
+
+    &[data-can-add] {
+        border-color: var(--raven-accent);
+    }
+
+    &[data-orphan] {
+        border-style: dashed;
+        background-color: light-dark(
+            color-mix(in srgb, var(--mantine-color-yellow-6) 6%, var(--raven-surface)),
+            color-mix(in srgb, var(--mantine-color-yellow-6) 10%, var(--raven-surface))
+        );
+    }
+}
+
+.boxHeader {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 58px;
+    padding: 0 10px;
+}
+
+.boxName {
+    line-height: 1.25;
+}
+
+.boxMode {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 0 12px 10px;
+}
+
+.boxSection {
+    border-top: 1px solid var(--raven-border);
+}
+
+.boxEmpty {
+    padding: 14px 12px;
+}
+
+.routedList {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.routedRow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    padding: 0 6px 0 12px;
+    transition: background-color var(--raven-transition);
+
+    & + & {
+        border-top: 1px solid var(--raven-border);
+    }
+
+    &:hover {
+        background-color: var(--raven-hover);
+    }
+
+    &[data-ticked] {
+        background-color: var(--raven-selected);
+    }
+
+    @media (max-width: $mantine-breakpoint-md) {
+        min-height: 44px;
+    }
+}
+
+.boxFooter {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    border-top: 1px solid var(--raven-border);
+}
+
+/* Phone only: selection actions fixed to the bottom of the viewport. */
+.phoneBar {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+    z-index: 100;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    background-color: var(--raven-surface);
+    border-top: 1px solid var(--raven-border);
+}
+
+.phoneBarSpacer {
+    height: 72px;
+}

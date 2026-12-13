@@ -15,19 +15,17 @@ interface EditDraft {
     name: string;
     host: string;
     port: number | '';
-    share: ShareFilter;
     receive: ShareFilter;
     interconnected: boolean;
 }
 
-type EditErrors = Partial<Record<'name' | 'host' | 'port' | 'share' | 'receive', string>>;
+type EditErrors = Partial<Record<'name' | 'host' | 'port' | 'receive', string>>;
 
 function draftOf(p: Partner): EditDraft {
     return {
         name: p.name,
         host: p.outgoing?.host ?? '',
         port: p.outgoing?.port ?? 9102,
-        share: { ...p.share, allowed: [...(p.share?.allowed ?? [])], disallowed: [...(p.share?.disallowed ?? [])] },
         receive: { ...p.receive, allowed: [...(p.receive?.allowed ?? [])], disallowed: [...(p.receive?.disallowed ?? [])] },
         interconnected: p.interconnected,
     };
@@ -35,13 +33,18 @@ function draftOf(p: Partner): EditDraft {
 
 const sameFilter = (a: ShareFilter, b: ShareFilter) => JSON.stringify(cleanFilter(a)) === JSON.stringify(cleanFilter(b));
 
-/** Edits steps 3 and 4 of the wizard for an existing partner (PATCH, applied on the hub). */
-export default function PartnerEditor({ partner, overview, onClose, onSaved, onOpenPartner }: {
+/**
+ * Edits steps 3 and 4 of the wizard for an existing partner (PATCH, applied on the hub).
+ * What we send them is Users routing's alone, so `share` is never sent.
+ */
+export default function PartnerEditor({ partner, overview, onClose, onSaved, onOpenPartner, onOpenRouting }: {
     partner: Partner | null;
     overview: Overview | null;
     onClose: () => void;
     onSaved: (p: Partner) => void;
     onOpenPartner?: (id: string) => void;
+    /** Closes the editor and shows the Users routing tab. */
+    onOpenRouting?: () => void;
 }) {
     const { t } = useTranslation();
     const isPhone = useMediaQuery('(max-width: 48em)');
@@ -85,9 +88,7 @@ export default function PartnerEditor({ partner, overview, onClose, onSaved, onO
                 if (clash) { e.host = t('The partner "{{name}}" already connects to this address', { name: clash.name, interpolation: { escapeValue: false } }); }
             }
         }
-        const s = validateFilter(d.share, t);
         const r = validateFilter(d.receive, t);
-        if (s) { e.share = s; }
         if (r) { e.receive = r; }
         return e;
     }
@@ -97,14 +98,13 @@ export default function PartnerEditor({ partner, overview, onClose, onSaved, onO
         const errs = validate(d);
         setErrors(errs);
         if (errs.name || errs.host || errs.port) { setActive(0); return; }
-        if (errs.share || errs.receive) { setActive(1); return; }
+        if (errs.receive) { setActive(1); return; }
         const body: PatchPartnerInput = {};
         if (d.name.trim() !== partner!.name) { body.name = d.name.trim(); }
         if (partner!.direction === 'we_dial' && partner!.outgoing) {
             if (d.host.trim() !== partner!.outgoing.host) { body.host = d.host.trim(); }
             if (Number(d.port) !== partner!.outgoing.port) { body.port = Number(d.port); }
         }
-        if (!sameFilter(d.share, partner!.share)) { body.share = cleanFilter(d.share); }
         if (!sameFilter(d.receive, partner!.receive)) { body.receive = cleanFilter(d.receive); }
         if (d.interconnected !== partner!.interconnected) { body.interconnected = d.interconnected; }
         if (Object.keys(body).length === 0) { onClose(); return; }
@@ -122,7 +122,7 @@ export default function PartnerEditor({ partner, overview, onClose, onSaved, onO
     }
 
     const bad0 = !!(errors.name || errors.host || errors.port);
-    const bad1 = !!(errors.share || errors.receive);
+    const bad1 = !!errors.receive;
 
     return (
         <Modal
@@ -174,9 +174,10 @@ export default function PartnerEditor({ partner, overview, onClose, onSaved, onO
             {active === 1 && (
                 <ShareStep
                     kind={partner.kind}
-                    share={draft.share}
+                    partnerName={partner.name}
+                    routedUsers={partner.routed_users ?? 0}
+                    onOpenRouting={onOpenRouting}
                     receive={draft.receive}
-                    onShare={(share) => patch({ share })}
                     onReceive={(receive) => patch({ receive })}
                     interconnected={draft.interconnected}
                     onInterconnected={(interconnected) => patch({ interconnected })}

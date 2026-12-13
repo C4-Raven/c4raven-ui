@@ -13,13 +13,15 @@ import {
     Skeleton,
     Stack,
     Table,
+    Tabs,
     Text,
     Tooltip,
 } from '@mantine/core';
 import { useMediaQuery } from '@mantine/hooks';
 import { notifications } from '@mantine/notifications';
-import { Add20Regular, ArrowClockwise20Regular, ArrowDownload20Regular, ArrowSwap20Regular, Certificate20Regular, CheckmarkCircle20Regular, Delete20Regular, Dismiss20Regular, Organization20Regular, PlugDisconnected20Regular, Share20Regular, Wand20Regular, Warning20Regular } from '@fluentui/react-icons';
+import { Add20Regular, ArrowClockwise20Regular, ArrowDownload20Regular, ArrowSwap20Regular, Certificate20Regular, CheckmarkCircle20Regular, Delete20Regular, Dismiss20Regular, Info20Regular, Organization20Regular, PeopleList20Regular, PlugDisconnected20Regular, Share20Regular, Wand20Regular, Warning20Regular } from '@fluentui/react-icons';
 import { useTranslation } from 'react-i18next';
+import { useSearchParams } from 'react-router';
 import FederationPolicyDiagram, { type DiagramEntity, type DiagramNodeInfo } from '../../components/FederationPolicyDiagram';
 import { PageHeader, Panel, Section } from '../../components/ui';
 import { isReadOnlyAdmin } from '../../adminAccess';
@@ -35,9 +37,16 @@ import { EMPTY_ICON, ServerErrorAlert } from './parts';
 import PartnerCard from './PartnerCard';
 import PartnerEditor from './PartnerEditor';
 import { createRefresher, POLICY_EVERY_N_POLLS } from './refresh';
+import { UsersRoutingTab } from './routing/UsersRoutingTab';
+import classes from './FederationHub.module.css';
 import type { ActivePolicy, Overview, Partner } from './types';
 
 const POLL_MS = 10_000;
+/** Page tabs, kept in ?tab= (the default, partners, clears it) as on Server Requests. */
+const FED_TABS = ['partners', 'routing'] as const;
+type FedTab = (typeof FED_TABS)[number];
+const isFedTab = (v: string | null): v is FedTab => v !== null && (FED_TABS as readonly string[]).includes(v);
+const TAB_ICON = { width: 16, height: 16 };
 /** React already escapes; i18next must not turn "&" or "'" in names into entities. */
 const RAW = { interpolation: { escapeValue: false } } as const;
 
@@ -57,7 +66,7 @@ function HowItWorks() {
         {
             icon: <Share20Regular />,
             title: t('3. Share'),
-            body: t('Choose what flows each way. Everything is the usual choice; this server\'s Groups page decides what leaves it.'),
+            body: t('Nothing is shared until you route users. On the Users routing tab, add the users who should share with each server, both ways.'),
         },
     ];
     return (
@@ -146,7 +155,7 @@ function StatusStrip({ overview, onRepair, repairing, repairError, readOnly = fa
             {overview.problems?.length > 0 && (
                 <Stack gap="xs" mt="md">
                     {overview.problems.filter((code) => code !== 'hub_unreachable' && code !== 'hub_error').map((code) => (
-                        <Alert key={code} color={problemColor(code)} variant="light" icon={<Warning20Regular />} py="xs">
+                        <Alert key={code} color={problemColor(code)} variant="light" icon={problemColor(code) === 'blue' ? <Info20Regular /> : <Warning20Regular />} py="xs">
                             <Group justify="space-between" wrap="wrap" gap="sm">
                                 <Text size="sm" style={{ flex: 1, minWidth: 200 }}>{problemText(code, t)}</Text>
                                 {(code === 'own_ca_missing' || (code === 'no_active_policy' && !overview.problems.includes('own_ca_missing'))) && (
@@ -212,6 +221,18 @@ export default function FederationHub() {
     const reconnectTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     const tRef = useRef(t);
     tRef.current = t;
+    const [searchParams, setSearchParams] = useSearchParams();
+    const requestedTab = searchParams.get('tab');
+    const tab: FedTab = isFedTab(requestedTab) ? requestedTab : 'partners';
+    // Mount a tab the first time it is opened, then keep it mounted: the map keeps its
+    // pan and zoom, and routing saves in flight still finish.
+    const [visited, setVisited] = useState<Set<FedTab>>(() => new Set([tab]));
+
+    const changeTab = useCallback((v: string | null) => {
+        if (!isFedTab(v)) { return; }
+        setVisited((prev) => (prev.has(v) ? prev : new Set(prev).add(v)));
+        setSearchParams(v === 'partners' ? {} : { tab: v }, { replace: true });
+    }, [setSearchParams]);
 
     const showError = useCallback(async (title: string, err: unknown) => {
         notifications.show({ title, message: await extractError(err), icon: <Dismiss20Regular />, color: 'red' });
@@ -301,6 +322,7 @@ export default function FederationHub() {
     function openPartner(id: string) {
         const p = partners.find((x) => x.id === id);
         setWizardOpen(false);
+        changeTab('partners');
         if (p) {
             setEditing(p);
         } else {
@@ -406,6 +428,9 @@ export default function FederationHub() {
         }
     }
 
+    /** Partners with routed users, i.e. the ones we share with (from the overview, so known before the tab is opened). */
+    const routedCount = partners.filter((p) => (p.routed_users ?? 0) > 0).length;
+
     const entities = policy?.policy?.entities ?? [];
     const rules = policy?.policy?.rules ?? [];
 
@@ -430,8 +455,6 @@ export default function FederationHub() {
 
             <ReadOnlyNotice />
 
-            <HowItWorks />
-
             {loadError && (
                 <Alert color="red" variant="light" icon={<Warning20Regular />} title={t('Can\'t reach the Federation Hub')}>
                     {loadError}
@@ -445,120 +468,151 @@ export default function FederationHub() {
                 <StatusStrip overview={overview} readOnly={readOnly} onRepair={repair} repairing={repairing} repairError={repairError} />
             )}
 
-            {loading ? (
-                <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
-                    <Skeleton height={240} />
-                    <Skeleton height={240} />
-                </SimpleGrid>
-            ) : overview && down ? (
-                <HubDownState overview={overview} onRetry={() => load(true)} />
-            ) : partners.length === 0 ? (
-                <Panel p="lg">
-                    <EmptyState
-                        icon={<Organization20Regular style={EMPTY_ICON} />}
-                        color="blue"
-                        title={t('Not connected to any other server yet')}
-                        description={t('Connect another Raven, a TAK Server or a federation hub so devices on both sides can see each other. The guide walks you and the other admin through it.')}
-                        action={(
-                            <Stack align="center" gap="sm" mt="sm">
-                                    <Button leftSection={<Add20Regular />} onClick={() => setWizardOpen(true)} disabled={!overview}>
-                                        {t('Connect a server')}
-                                    </Button>
-                                <HandoffButtons size="xs" />
-                            </Stack>
+            <Tabs value={tab} onChange={changeTab} classNames={{ list: classes.tabList, tab: classes.tab }}>
+                <Tabs.List>
+                    <Tabs.Tab value="partners" leftSection={<Organization20Regular style={TAB_ICON} />}>{t('Partners')}</Tabs.Tab>
+                    <Tabs.Tab
+                        value="routing"
+                        leftSection={<PeopleList20Regular style={TAB_ICON} />}
+                        rightSection={routedCount > 0 ? <Badge size="xs" variant="light" aria-hidden>{routedCount}</Badge> : undefined}
+                    >
+                        {t('Users routing')}
+                    </Tabs.Tab>
+                </Tabs.List>
+
+                <Tabs.Panel value="partners" pt="lg">
+                    <Stack gap="lg">
+                        <HowItWorks />
+
+                        {loading ? (
+                            <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
+                                <Skeleton height={240} />
+                                <Skeleton height={240} />
+                            </SimpleGrid>
+                        ) : overview && down ? (
+                            <HubDownState overview={overview} onRetry={() => load(true)} />
+                        ) : partners.length === 0 ? (
+                            <Panel p="lg">
+                                <EmptyState
+                                    icon={<Organization20Regular style={EMPTY_ICON} />}
+                                    color="blue"
+                                    title={t('Not connected to any other server yet')}
+                                    description={t('Connect another Raven, a TAK Server or a federation hub so devices on both sides can see each other. The guide walks you and the other admin through it.')}
+                                    action={(
+                                        <Stack align="center" gap="sm" mt="sm">
+                                                <Button leftSection={<Add20Regular />} onClick={() => setWizardOpen(true)} disabled={!overview}>
+                                                    {t('Connect a server')}
+                                                </Button>
+                                            <HandoffButtons size="xs" />
+                                        </Stack>
+                                    )}
+                                />
+                            </Panel>
+                        ) : (
+                            <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
+                                {partners.map((p) => (
+                                    <PartnerCard
+                                        key={p.id}
+                                        partner={p}
+                                        busy={busyIds.has(p.id)}
+                                        readOnly={readOnly}
+                                        onEdit={() => setEditing(p)}
+                                        onCheck={() => setChecking(p)}
+                                        onReconnect={() => reconnect(p)}
+                                        onRemove={() => { setKeepCa(false); setRemoving(p); }}
+                                        onToggle={(enabled) => toggle(p, enabled)}
+                                        onStopDialling={() => setStopping(p)}
+                                        onInstructions={() => handoffActions.handoff({ partnerId: p.id, kind: p.kind })}
+                                        onOpenRouting={() => changeTab('routing')}
+                                    />
+                                ))}
+                            </SimpleGrid>
                         )}
-                    />
-                </Panel>
-            ) : (
-                <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
-                    {partners.map((p) => (
-                        <PartnerCard
-                            key={p.id}
-                            partner={p}
-                            busy={busyIds.has(p.id)}
+
+                        {(overview?.unattributed_connections?.length ?? 0) > 0 && (
+                            <Section
+                                mb={0}
+                                title={t('Unrecognised connections')}
+                                description={t('Connected to the hub but not matched to a partner above. This is often this Raven\'s own bridge, or a server whose certificate was trusted outside this page. Disconnect them from Advanced, Connections.')}
+                            >
+                                <Panel p={0}>
+                                    <Table.ScrollContainer minWidth={560}>
+                                        <Table>
+                                            <Table.Thead>
+                                                <Table.Tr>
+                                                    <Table.Th>{t('Server')}</Table.Th>
+                                                    <Table.Th>{t('Address')}</Table.Th>
+                                                    <Table.Th>{t('Direction')}</Table.Th>
+                                                    <Table.Th>{t('Certificate')}</Table.Th>
+                                                </Table.Tr>
+                                            </Table.Thead>
+                                            <Table.Tbody>
+                                                {overview!.unattributed_connections.map((c) => (
+                                                    <Table.Tr key={c.connectionId}>
+                                                        <Table.Td><Text size="sm" style={{ wordBreak: 'break-all' }}>{c.remoteServerId || c.connectionId}</Text></Table.Td>
+                                                        <Table.Td><Text size="sm">{c.remoteAddress || '—'}</Text></Table.Td>
+                                                        <Table.Td>
+                                                            <Badge variant="light" tt="none" color={c.localConnectionType === 'CLIENT' ? 'indigo' : 'grape'}>
+                                                                {c.localConnectionType === 'CLIENT' ? t('We dialled') : t('They dialled')}
+                                                            </Badge>
+                                                        </Table.Td>
+                                                        <Table.Td>
+                                                            <Text size="xs" c="dimmed" style={{ wordBreak: 'break-all' }}>
+                                                                {(c.groupIdentities ?? []).map((g) => {
+                                                                    const m = /-([0-9a-fA-F:]{40,})$/.exec(g);
+                                                                    return m ? shortFingerprint(m[1]) : g;
+                                                                }).join(', ') || '—'}
+                                                            </Text>
+                                                        </Table.Td>
+                                                    </Table.Tr>
+                                                ))}
+                                            </Table.Tbody>
+                                        </Table>
+                                    </Table.ScrollContainer>
+                                </Panel>
+                            </Section>
+                        )}
+
+                        <Section
+                            mb={0}
+                            divider
+                            title={t('Connection map')}
+                            description={t('The policy the hub is enforcing right now. To change it by hand, use the policy editor under Advanced.')}
+                            actions={(
+                                <Button size="xs" variant="subtle" onClick={() => setShowMap((v) => !v)} aria-expanded={showMap}>
+                                    {showMap ? t('Hide map') : t('Show map')}
+                                </Button>
+                            )}
+                        >
+                            {showMap && (policy ? (
+                                <FederationPolicyDiagram
+                                    key={`${policy.name ?? ''}|${policy.modifiedDate ?? ''}|${entities.length}|${rules.length}`}
+                                    entities={entities}
+                                    rules={rules}
+                                    views={policy.views?.graph}
+                                    knownGroups={[]}
+                                    connections={allConnections}
+                                    nodeInfo={mapNodeInfo}
+                                    readOnly
+                                />
+                            ) : (
+                                <Text size="sm" c="dimmed">{t('No active policy to show.')}</Text>
+                            ))}
+                        </Section>
+                    </Stack>
+                </Tabs.Panel>
+
+                <Tabs.Panel value="routing" pt="lg">
+                    {visited.has('routing') && (
+                        <UsersRoutingTab
                             readOnly={readOnly}
-                            onEdit={() => setEditing(p)}
-                            onCheck={() => setChecking(p)}
-                            onReconnect={() => reconnect(p)}
-                            onRemove={() => { setKeepCa(false); setRemoving(p); }}
-                            onToggle={(enabled) => toggle(p, enabled)}
-                            onStopDialling={() => setStopping(p)}
-                            onInstructions={() => handoffActions.handoff({ partnerId: p.id, kind: p.kind })}
+                            active={tab === 'routing'}
+                            onGoToPartners={() => changeTab('partners')}
+                            onChanged={afterChange}
                         />
-                    ))}
-                </SimpleGrid>
-            )}
-
-            {(overview?.unattributed_connections?.length ?? 0) > 0 && (
-                <Section
-                    mb={0}
-                    title={t('Unrecognised connections')}
-                    description={t('Connected to the hub but not matched to a partner above. This is often this Raven\'s own bridge, or a server whose certificate was trusted outside this page. Disconnect them from Advanced, Connections.')}
-                >
-                    <Panel p={0}>
-                        <Table.ScrollContainer minWidth={560}>
-                            <Table>
-                                <Table.Thead>
-                                    <Table.Tr>
-                                        <Table.Th>{t('Server')}</Table.Th>
-                                        <Table.Th>{t('Address')}</Table.Th>
-                                        <Table.Th>{t('Direction')}</Table.Th>
-                                        <Table.Th>{t('Certificate')}</Table.Th>
-                                    </Table.Tr>
-                                </Table.Thead>
-                                <Table.Tbody>
-                                    {overview!.unattributed_connections.map((c) => (
-                                        <Table.Tr key={c.connectionId}>
-                                            <Table.Td><Text size="sm" style={{ wordBreak: 'break-all' }}>{c.remoteServerId || c.connectionId}</Text></Table.Td>
-                                            <Table.Td><Text size="sm">{c.remoteAddress || '—'}</Text></Table.Td>
-                                            <Table.Td>
-                                                <Badge variant="light" tt="none" color={c.localConnectionType === 'CLIENT' ? 'indigo' : 'grape'}>
-                                                    {c.localConnectionType === 'CLIENT' ? t('We dialled') : t('They dialled')}
-                                                </Badge>
-                                            </Table.Td>
-                                            <Table.Td>
-                                                <Text size="xs" c="dimmed" style={{ wordBreak: 'break-all' }}>
-                                                    {(c.groupIdentities ?? []).map((g) => {
-                                                        const m = /-([0-9a-fA-F:]{40,})$/.exec(g);
-                                                        return m ? shortFingerprint(m[1]) : g;
-                                                    }).join(', ') || '—'}
-                                                </Text>
-                                            </Table.Td>
-                                        </Table.Tr>
-                                    ))}
-                                </Table.Tbody>
-                            </Table>
-                        </Table.ScrollContainer>
-                    </Panel>
-                </Section>
-            )}
-
-            <Section
-                mb={0}
-                divider
-                title={t('Connection map')}
-                description={t('The policy the hub is enforcing right now. To change it by hand, use the policy editor under Advanced.')}
-                actions={(
-                    <Button size="xs" variant="subtle" onClick={() => setShowMap((v) => !v)} aria-expanded={showMap}>
-                        {showMap ? t('Hide map') : t('Show map')}
-                    </Button>
-                )}
-            >
-                {showMap && (policy ? (
-                    <FederationPolicyDiagram
-                        key={`${policy.name ?? ''}|${policy.modifiedDate ?? ''}|${entities.length}|${rules.length}`}
-                        entities={entities}
-                        rules={rules}
-                        views={policy.views?.graph}
-                        knownGroups={[]}
-                        connections={allConnections}
-                        nodeInfo={mapNodeInfo}
-                        readOnly
-                    />
-                ) : (
-                    <Text size="sm" c="dimmed">{t('No active policy to show.')}</Text>
-                ))}
-            </Section>
+                    )}
+                </Tabs.Panel>
+            </Tabs>
 
             <AdvancedSection />
 
@@ -568,6 +622,7 @@ export default function FederationHub() {
                 overview={overview}
                 onCreated={afterChange}
                 onOpenPartner={openPartner}
+                onOpenRouting={() => { setWizardOpen(false); afterChange(); changeTab('routing'); }}
             />
 
             <PartnerEditor
@@ -575,6 +630,7 @@ export default function FederationHub() {
                 overview={overview}
                 onClose={() => setEditing(null)}
                 onOpenPartner={openPartner}
+                onOpenRouting={() => { setEditing(null); changeTab('routing'); }}
                 onSaved={(p) => {
                     if (editing && p?.id) { replacePartner(editing.id, p); }
                     setEditing(null);

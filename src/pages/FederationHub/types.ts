@@ -75,6 +75,8 @@ export interface Partner {
     connections: HubConnectionInfo[];
     traffic: Traffic;
     problems: string[];
+    /** Local users routed to this partner (Users routing); absent from older servers. */
+    routed_users?: number;
 }
 
 /** Overview-level problem codes (GET /api/fedhub/overview `problems`). */
@@ -85,7 +87,14 @@ export const OVERVIEW_PROBLEMS = [
 /** Per-partner problem codes (Partner.problems). */
 export const PARTNER_PROBLEMS = [
     'ca_not_trusted', 'no_rule_out', 'no_rule_in', 'filter_not_all_groups', 'both_sides_dial', 'ca_expired', 'ca_expiring',
+    'routing_not_applied',
 ] as const;
+
+/**
+ * Problem codes that are expected states, not faults (shown in blue). A partner with no
+ * routed users shares nothing by design; newer servers may flag it with this code.
+ */
+export const INFO_PROBLEM_CODES = ['no_users_routed'] as const;
 
 /**
  * GET /api/fedhub/overview. Always 200: when the hub is down `hub.reachable`
@@ -118,7 +127,8 @@ export interface Overview {
 }
 
 /** ok and skipped both have ok=true; skipped means "not applicable here". */
-export type CheckLevel = 'ok' | 'warning' | 'error' | 'skipped';
+/** `info`: a note about an expected state (e.g. no users routed yet), neither passed nor failed. */
+export type CheckLevel = 'ok' | 'warning' | 'error' | 'skipped' | 'info';
 
 /** One item of GET /partners/<id>/check (the route returns a bare list). */
 export interface CheckItem {
@@ -231,7 +241,7 @@ export interface PatchPartnerInput {
     host?: string;
     port?: number;
     interconnected?: boolean;
-    share?: ShareFilter;
+    /** No `share`: what we send is set by Users routing (PUT /api/fedhub/user_routes/<id>). */
     receive?: ShareFilter;
 }
 

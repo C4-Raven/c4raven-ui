@@ -163,4 +163,5 @@ export const apiRoutes = {
   fedhubAdminCert: '/api/fedhub/admin_cert',
   fedhubAdminCertPassword: '/api/fedhub/admin_cert/password',
   fedhubAdminCertVerify2fa: '/api/fedhub/admin_cert/verify_2fa',
+  fedhubUserRoutes: '/api/fedhub/user_routes',
 };

@@ -65,7 +65,6 @@ function blankDraft(): WizardDraft {
         direction: null,
         host: '',
         port: defaultPort('raven_hub'),
-        share: { ...EVERYTHING },
         receive: { ...EVERYTHING },
         interconnected: false,
     };
@@ -288,13 +287,15 @@ function ReviewStep({ draft, overview, ourAddress }: { draft: WizardDraft; overv
     );
 }
 
-export default function ConnectWizard({ opened, onClose, overview, onCreated, onOpenPartner }: {
+export default function ConnectWizard({ opened, onClose, overview, onCreated, onOpenPartner, onOpenRouting }: {
     opened: boolean;
     onClose: () => void;
     overview: Overview | null;
     onCreated: (p: Partner) => void;
     /** "Open existing partner" on a ca_exists / outgoing_exists answer. */
     onOpenPartner?: (id: string) => void;
+    /** Closes the wizard and shows the Users routing tab (after the partner is created). */
+    onOpenRouting?: () => void;
 }) {
     const { t } = useTranslation();
     // Read-only admins can walk through every step; uploading a CA and connecting stay greyed out
@@ -420,7 +421,7 @@ export default function ConnectWizard({ opened, onClose, overview, onCreated, on
                     <CheckPanel partnerId={created.id} poll onResult={onCheck} />
                     {checkState.connected ? (
                         <Alert color="green" variant="light" icon={<CheckmarkCircle20Regular />} title={t('Connected')}>
-                            {t('The two servers are linked. Data starts flowing as soon as devices on either side send something.')}
+                            {t('The two servers are linked. Data flows once users are routed to them.')}
                         </Alert>
                     ) : (
                         <Alert color="yellow" variant="light" icon={<Clock20Regular />} title={t('Waiting for the other side')}>
@@ -432,7 +433,13 @@ export default function ConnectWizard({ opened, onClose, overview, onCreated, on
                             </Stack>
                         </Alert>
                     )}
-                    <Group justify="flex-end">
+                    <Alert color="blue" variant="light" icon={<Info20Regular />} title={t('Nothing is shared yet')}>
+                        <Text size="sm">
+                            {t('No users are routed to {{name}}, so nothing goes to it and nothing from it reaches anyone here. Add the users who should share with it on the Users routing tab.', { name: created.name, interpolation: { escapeValue: false } })}
+                        </Text>
+                    </Alert>
+                    <Group justify="flex-end" gap="sm">
+                        {onOpenRouting && <Button variant="default" onClick={onOpenRouting}>{t('Route users')}</Button>}
                         <Button onClick={onClose}>{t('Done')}</Button>
                     </Group>
                 </Stack>
@@ -501,9 +508,8 @@ export default function ConnectWizard({ opened, onClose, overview, onCreated, on
                     {step === 'share' && (
                         <ShareStep
                             kind={draft.kind ?? 'other'}
-                            share={draft.share}
+                            partnerName={draft.name}
                             receive={draft.receive}
-                            onShare={(share) => patch({ share })}
                             onReceive={(receive) => patch({ receive })}
                             interconnected={draft.interconnected}
                             onInterconnected={(interconnected) => patch({ interconnected })}

@@ -1,9 +1,11 @@
 import React from 'react';
 import { Alert, Button, Divider, Group, Select, Stack, Switch, TagsInput, Text } from '@mantine/core';
-import { ArrowDownLeft20Regular, ArrowUpRight20Regular, Prohibited20Regular, Warning20Regular } from '@fluentui/react-icons';
+import { ArrowDownLeft20Regular, ArrowUpRight20Regular, PeopleList20Regular, Prohibited20Regular, Warning20Regular } from '@fluentui/react-icons';
 import { useTranslation } from 'react-i18next';
-import { filterWarnings } from './helpers';
+import { receiveFilterWarning } from './helpers';
 import { EVERYTHING, type FilterType, type PartnerKind, type ShareFilter } from './types';
+
+const RAW = { interpolation: { escapeValue: false } } as const;
 
 function FilterEditor({ title, description, icon, value, onChange, error, suggestions, warn }: {
     title: string;
@@ -42,8 +44,8 @@ function FilterEditor({ title, description, icon, value, onChange, error, sugges
             {!blocked && <Switch
                 label={limited ? t('Only some groups') : t('Everything')}
                 description={limited
-                    ? t('Turn off to share every group again (recommended).')
-                    : t('Every group is shared. Turn on to limit it by group (advanced).')}
+                    ? t('Turn off to accept every group again (recommended).')
+                    : t('Every group is accepted. Turn on to limit it by group (advanced).')}
                 checked={limited}
                 onChange={(e) => onChange(e.currentTarget.checked
                     ? { type: 'allowed', allowed: value.allowed, disallowed: value.disallowed }
@@ -90,54 +92,91 @@ function FilterEditor({ title, description, icon, value, onChange, error, sugges
             {error && <Text size="sm" c="red">{error}</Text>}
             {warn && (
                 <Alert color="yellow" variant="light" icon={<Warning20Regular />} py="xs">
-                    {t('Raven servers don\'t label their traffic with federation groups, so a group filter on traffic coming from a Raven lets nothing through. Choose Everything here, and control what leaves this server with its own Groups page.')}
+                    {t('Raven servers don\'t label their traffic with federation groups, so a group filter on traffic coming from a Raven lets nothing through. Choose Everything here; Users routing on each server decides who shares.')}
                 </Alert>
             )}
         </Stack>
     );
 }
 
+/**
+ * "What we send them", read only: Users routing is the only way to share. A server with
+ * no routed users gets nothing from here (and what it sends reaches no one here).
+ */
+function SendByRouting({ routedUsers, partnerName, onOpenRouting }: {
+    /** Users routed to this partner; undefined in the wizard (the partner doesn't exist yet). */
+    routedUsers?: number;
+    partnerName: string;
+    onOpenRouting?: () => void;
+}) {
+    const { t } = useTranslation();
+    const name = partnerName.trim() || t('this server');
+    let text: string;
+    if (routedUsers === undefined) {
+        text = t('Nothing is shared with a new server until you route users to it. After connecting, open the Users routing tab and add the users who should send to {{name}} and receive what it sends.', { name, ...RAW });
+    } else if (routedUsers <= 0) {
+        text = t('Nothing is shared: no users are routed to {{name}}. Add users on the Users routing tab to start sharing with it.', { name, ...RAW });
+    } else if (routedUsers === 1) {
+        text = t('Set by Users routing: only the 1 user routed to {{name}} sends to it and receives from it.', { name, ...RAW });
+    } else {
+        text = t('Set by Users routing: only the {{count}} users routed to {{name}} send to it and receive from it.', { count: routedUsers, name, ...RAW });
+    }
+    return (
+        <Stack gap="sm">
+            <div>
+                <Text fw={600} size="sm" component="div" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <ArrowUpRight20Regular style={{ width: 16, height: 16 }} />{t('What we send them')}
+                </Text>
+                <Text size="xs" c="dimmed">{t('Chosen per user on the Users routing tab.')}</Text>
+            </div>
+            <Alert color={routedUsers ? 'indigo' : 'gray'} variant="light" icon={<PeopleList20Regular />} py="xs">
+                <Stack gap="xs" align="flex-start">
+                    <Text size="xs">{text}</Text>
+                    {onOpenRouting && (
+                        <Button size="xs" variant="light" onClick={onOpenRouting}>
+                            {routedUsers ? t('Change on the Users routing tab') : t('Route users')}
+                        </Button>
+                    )}
+                </Stack>
+            </Alert>
+        </Stack>
+    );
+}
+
 /** Step "What to share": used by the wizard and by the partner editor. */
 export default function ShareStep({
-    kind, share, receive, onShare, onReceive, interconnected, onInterconnected, suggestions, errors,
+    kind, partnerName, routedUsers, onOpenRouting, receive, onReceive, interconnected, onInterconnected, suggestions, errors,
 }: {
     kind: PartnerKind;
-    share: ShareFilter;
+    partnerName: string;
+    /** Users routed to the partner (editor); omitted in the wizard. */
+    routedUsers?: number;
+    /** Shows the Users routing tab (editor only). */
+    onOpenRouting?: () => void;
     receive: ShareFilter;
-    onShare: (f: ShareFilter) => void;
     onReceive: (f: ShareFilter) => void;
     interconnected: boolean;
     onInterconnected: (v: boolean) => void;
     suggestions: string[];
-    errors: { share?: string; receive?: string };
+    errors: { receive?: string };
 }) {
     const { t } = useTranslation();
-    const warn = filterWarnings(kind, share, receive);
     return (
         <Stack gap="md">
             <Text size="sm" c="dimmed">
-                {t('Choose what flows each way. "Everything" is right for almost every setup; this server\'s Groups page already decides which groups leave it.')}
+                {t('Users routing decides who shares with this server, both ways. Here you only set what the hub accepts from them; "Everything" is right for almost every setup.')}
             </Text>
-            <FilterEditor
-                title={t('What we send them')}
-                description={t('Traffic from this Raven that the hub passes on to them.')}
-                icon={<ArrowUpRight20Regular style={{ width: 16, height: 16 }} />}
-                value={share}
-                onChange={onShare}
-                error={errors.share}
-                suggestions={suggestions}
-                warn={warn.share}
-            />
+            <SendByRouting routedUsers={routedUsers} partnerName={partnerName} onOpenRouting={onOpenRouting} />
             <Divider />
             <FilterEditor
                 title={t('What we accept from them')}
-                description={t('Traffic from them that the hub lets through to this Raven.')}
+                description={t('Traffic from them that the hub lets through to this Raven, for the users routed to them.')}
                 icon={<ArrowDownLeft20Regular style={{ width: 16, height: 16 }} />}
                 value={receive}
                 onChange={onReceive}
                 error={errors.receive}
                 suggestions={suggestions}
-                warn={warn.receive}
+                warn={receiveFilterWarning(kind, receive)}
             />
             <Divider />
             <Switch
