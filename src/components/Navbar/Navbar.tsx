@@ -17,6 +17,8 @@ import {
     Board20Regular,
     Box20Filled,
     Box20Regular,
+    Communication20Filled,
+    Communication20Regular,
     DocumentText20Filled,
     DocumentText20Regular,
     Flag20Filled,
@@ -75,6 +77,7 @@ const navbarLinks: NavItemDef[] = [
 const adminLinks: NavItemDef[] = [
     { link: '/users', label: t('Users'), icon: People20Regular, activeIcon: People20Filled },
     { link: '/groups', label: t('Groups'), icon: PeopleTeam20Regular, activeIcon: PeopleTeam20Filled },
+    { link: '/network', label: t('Network'), icon: Communication20Regular, activeIcon: Communication20Filled },
     { link: '/server-requests', label: t('Server Requests'), icon: Server20Regular, activeIcon: Server20Filled },
     { link: '/plugin_updates', label: t('Plugins'), icon: PuzzlePiece20Regular, activeIcon: PuzzlePiece20Filled },
     { link: '/device_profiles', label: t('Device Profiles'), icon: PhoneLaptop20Regular, activeIcon: PhoneLaptop20Filled },
@@ -106,6 +109,8 @@ export default function Navbar({ onNavigate }: NavbarProps) {
         if (item.link === '/meshtastic' && features?.meshtastic !== true) {return false;}
         // Only Raven on top of a TAK Server has a TAK Server page
         if (item.link === '/tak_server' && features?.takServer !== true) {return false;}
+        // Radio network is Raven's own connection layer, which a TAK Server replaces
+        if (item.link === '/network' && features?.takServer === true) {return false;}
         const area = ADMIN_AREAS.find((a) => a.link === item.link);
         return area ? canSeeArea(area.area) : superAdmin;
     });

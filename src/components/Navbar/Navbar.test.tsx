@@ -79,3 +79,40 @@ describe('Navbar Meshtastic entry', () => {
         expect(link('/users')).toBeNull();
     });
 });
+
+describe('Navbar Radio network entry', () => {
+    beforeEach(() => {
+        localStorage.clear();
+        resetFeatures();
+        me = { roles: [{ name: 'administrator' }] };
+    });
+
+    it('is shown to an administrator', async () => {
+        features = { map: true, meshtastic: false, takServer: false };
+        renderNavbar();
+        await waitFor(() => expect(link('/network')).not.toBeNull());
+    });
+
+    it('is hidden in TAK Server mode', async () => {
+        features = { map: true, meshtastic: false, takServer: true };
+        renderNavbar();
+        await settled('/users');
+        expect(link('/network')).toBeNull();
+    });
+
+    it('is hidden from a read-only admin without the Radio network area', async () => {
+        features = { map: true, meshtastic: false, takServer: false };
+        me = { roles: [{ name: 'admin_viewer' }], admin_view_areas: ['groups'] };
+        renderNavbar();
+        await settled('/groups');
+        expect(link('/network')).toBeNull();
+    });
+
+    it('is shown to a read-only admin with the Radio network area', async () => {
+        features = { map: true, meshtastic: false, takServer: false };
+        me = { roles: [{ name: 'admin_viewer' }], admin_view_areas: ['radio_network'] };
+        renderNavbar();
+        await waitFor(() => expect(link('/network')).not.toBeNull());
+        expect(link('/users')).toBeNull();
+    });
+});

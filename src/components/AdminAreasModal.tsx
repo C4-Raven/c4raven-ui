@@ -18,9 +18,9 @@ interface AdminAreasModalProps {
 export function AdminAreasModal({ user, onClose, onSaved }: AdminAreasModalProps) {
     const [areas, setAreas] = useState<AdminArea[]>([]);
     const [saving, setSaving] = useState(false);
-    // The TAK Server page exists only in TAK Server mode
+    // The TAK Server page exists only in TAK Server mode, the Radio network page only outside it
     const takServer = useFeatures()?.takServer === true;
-    const shownAreas = ADMIN_AREAS.filter((a) => takServer || a.area !== 'tak_server');
+    const shownAreas = ADMIN_AREAS.filter((a) => (takServer ? a.area !== 'radio_network' : a.area !== 'tak_server'));
 
     useEffect(() => {
         setAreas((user?.admin_view_areas ?? []) as AdminArea[]);

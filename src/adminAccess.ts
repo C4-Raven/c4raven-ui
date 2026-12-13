@@ -13,6 +13,7 @@ import { apiRoutes } from './apiRoutes';
 export type AdminArea =
     | 'users'
     | 'groups'
+    | 'radio_network'
     | 'server_requests'
     | 'plugin_updates'
     | 'device_profiles'
@@ -26,6 +27,7 @@ export type AdminArea =
 export const ADMIN_AREAS: { area: AdminArea; label: string; link?: string }[] = [
     { area: 'users', label: t('Users'), link: '/users' },
     { area: 'groups', label: t('Groups'), link: '/groups' },
+    { area: 'radio_network', label: t('Network'), link: '/network' },
     { area: 'server_requests', label: t('Server Requests'), link: '/server-requests' },
     { area: 'plugin_updates', label: t('Plugins'), link: '/plugin_updates' },
     { area: 'device_profiles', label: t('Device Profiles'), link: '/device_profiles' },

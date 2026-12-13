@@ -1,0 +1,310 @@
+/* Radio network page. See DESIGN.md: flat, hairlines, 6px controls, 8px containers. */
+
+/* Clickable stat tile: the StatTile look, as a toggle button with a visible focus ring. */
+.tileButton {
+    display: block;
+    width: 100%;
+    text-align: left;
+    border-radius: var(--mantine-radius-md);
+    transition: outline-color var(--raven-transition);
+
+    & > div {
+        height: 100%;
+        transition: border-color var(--raven-transition);
+    }
+
+    &:hover > div {
+        border-color: color-mix(in srgb, var(--tile-color) 55%, transparent);
+    }
+
+    &[aria-pressed='true'] > div {
+        border: 2px solid var(--tile-color);
+        padding: calc(var(--mantine-spacing-md) - 1px);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--raven-accent);
+        outline-offset: 2px;
+    }
+}
+
+.tileDetail {
+    font-size: var(--mantine-font-size-xs);
+    color: var(--raven-text-muted);
+}
+
+/* ---- Radio networks list: a hairline row list inside one Panel ---- */
+.netHead,
+.netRow {
+    display: grid;
+    grid-template-columns: minmax(180px, 1.4fr) minmax(170px, 1.2fr) minmax(140px, 1fr) minmax(150px, 1fr) auto;
+    gap: var(--mantine-spacing-md);
+    align-items: center;
+    padding: 10px var(--mantine-spacing-md);
+}
+
+.netHead {
+    font-size: var(--mantine-font-size-sm);
+    font-weight: 600;
+    color: var(--raven-text-muted);
+    border-bottom: 1px solid var(--raven-border);
+}
+
+.netRow + .netRow,
+.netForm + .netRow,
+.netRow + .netForm {
+    border-top: 1px solid var(--raven-border);
+}
+
+.netRow[data-highlight='true'] {
+    background-color: var(--raven-selected);
+}
+
+.netForm {
+    padding: var(--mantine-spacing-md);
+    background-color: var(--raven-hover);
+}
+
+.netHead + .netForm {
+    border-top: 0;
+}
+
+.mono {
+    font-family: var(--mantine-font-family-monospace);
+    font-size: var(--mantine-font-size-sm);
+}
+
+.cellLabel {
+    display: none;
+    font-size: var(--mantine-font-size-xs);
+    color: var(--raven-text-muted);
+}
+
+/* Below sm the rows stack as cards. */
+@media (max-width: 48em) {
+    .netHead {
+        display: none;
+    }
+
+    .netRow {
+        grid-template-columns: 1fr;
+        gap: 6px;
+        padding: var(--mantine-spacing-md);
+    }
+
+    .cellLabel {
+        display: block;
+    }
+}
+
+.footnote {
+    display: flex;
+    gap: 6px;
+    align-items: flex-start;
+    margin-top: var(--mantine-spacing-xs);
+    font-size: var(--mantine-font-size-sm);
+    color: var(--raven-text-muted);
+
+    & svg {
+        flex-shrink: 0;
+        width: 16px;
+        height: 16px;
+        margin-top: 2px;
+    }
+}
+
+.fixLink {
+    font-weight: 600;
+}
+
+/* ---- Devices ---- */
+.toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--mantine-spacing-xs);
+    align-items: center;
+    margin-bottom: var(--mantine-spacing-sm);
+}
+
+.search {
+    flex: 1 1 240px;
+    max-width: 360px;
+}
+
+@media (max-width: 48em) {
+    .search {
+        max-width: none;
+        flex-basis: 100%;
+    }
+}
+
+.callsignButton {
+    display: block;
+    border-radius: var(--mantine-radius-sm);
+    text-align: left;
+
+    &:hover .callsign {
+        text-decoration: underline;
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--raven-accent);
+        outline-offset: 2px;
+    }
+}
+
+.callsign {
+    font-weight: 600;
+    font-size: var(--mantine-font-size-sm);
+}
+
+.mapPlaceholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 320px;
+    border: 1px dashed var(--raven-border-strong);
+    border-radius: var(--mantine-radius-md);
+    color: var(--raven-text-muted);
+    font-size: var(--mantine-font-size-sm);
+}
+
+/* ---- Drawer ---- */
+.drawerSectionLabel {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--raven-text-muted);
+    margin-bottom: var(--mantine-spacing-xs);
+}
+
+.facts {
+    display: grid;
+    grid-template-columns: minmax(120px, 40%) 1fr;
+    gap: 6px var(--mantine-spacing-md);
+    margin: 0;
+    font-size: var(--mantine-font-size-sm);
+
+    & dt {
+        color: var(--raven-text-muted);
+    }
+
+    & dd {
+        margin: 0;
+        min-width: 0;
+        overflow-wrap: anywhere;
+    }
+}
+
+.kindTile {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 34px;
+    height: 34px;
+    border-radius: var(--mantine-radius-sm);
+    color: var(--mantine-color-text);
+    background-color: color-mix(in srgb, var(--kind-color) 18%, var(--raven-surface));
+
+    & svg {
+        width: 18px;
+        height: 18px;
+        color: var(--kind-color);
+    }
+}
+
+.pingRow {
+    display: flex;
+    gap: var(--mantine-spacing-sm);
+    align-items: flex-start;
+    padding: 10px var(--mantine-spacing-sm);
+
+    & + & {
+        border-top: 1px solid var(--raven-border);
+    }
+
+    & > svg {
+        flex-shrink: 0;
+        margin-top: 2px;
+    }
+}
+
+.relayedButton {
+    display: flex;
+    width: 100%;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--mantine-spacing-sm);
+    padding: 8px var(--mantine-spacing-sm);
+    border-radius: var(--mantine-radius-sm);
+    font-size: var(--mantine-font-size-sm);
+    transition: background-color var(--raven-transition);
+
+    &:hover {
+        background-color: var(--raven-hover);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--raven-accent);
+        outline-offset: -2px;
+    }
+}
+
+.drawerFooter {
+    position: sticky;
+    bottom: 0;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--mantine-spacing-xs);
+    margin: var(--mantine-spacing-lg) calc(var(--mantine-spacing-md) * -1) calc(var(--mantine-spacing-md) * -1);
+    padding: var(--mantine-spacing-sm) var(--mantine-spacing-md);
+    border-top: 1px solid var(--raven-border);
+    background-color: var(--raven-surface);
+}
+
+.drawerTitle {
+    font-size: 20px;
+    font-weight: 600;
+}
+
+/* Square drawer (DESIGN.md: drawers have straight edges). */
+.drawerContent {
+    border-radius: 0;
+}
+
+/* Ping-all progress */
+.progress {
+    margin-bottom: var(--mantine-spacing-sm);
+}
+
+/* Ping results: one hairline box (the drawer itself is not a Panel). */
+.panelish {
+    border: 1px solid var(--raven-border);
+    border-radius: var(--mantine-radius-md);
+}
+
+/* "Ping again in 12 s": looks disabled but keeps focus (aria-disabled). */
+.coolingButton[data-cooldown] {
+    opacity: 0.65;
+    cursor: not-allowed;
+}
+
+/* Status text: per-scheme shades with at least 4.5:1 on the surface (light -9, dark -4). */
+.toneOk {
+    color: light-dark(var(--mantine-color-green-9), var(--mantine-color-green-4));
+}
+
+.toneStale {
+    color: light-dark(var(--mantine-color-yellow-9), var(--mantine-color-yellow-4));
+}
+
+.toneWarn {
+    color: light-dark(var(--mantine-color-orange-9), var(--mantine-color-orange-4));
+}
+
+.toneBad {
+    color: light-dark(var(--mantine-color-red-9), var(--mantine-color-red-4));
+}

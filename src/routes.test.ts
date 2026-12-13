@@ -25,6 +25,8 @@ describe('route table', () => {
         '/tfa_setup',
         '/users',
         '/groups',
+        '/network',
+        '/radio-network',
         '/server-requests',
         '/jobs',
         '/plugin_updates',

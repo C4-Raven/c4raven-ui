@@ -1,0 +1,65 @@
+/* Radio network map (RadioMap.tsx). Health colours per scheme, each at least 3:1 on
+   --raven-bg (#f3f3f3 light, dark-7 #17181b dark) for lines, borders and icons:
+   light green-8 3.1, orange-8 3.2, red-8 4.1; dark green-4, yellow-4, red-4 all over 6.
+   The shape (solid / dashed 6 5 / dotted 2 5) and the word on every card carry the
+   state too, so colour is never the only cue. */
+:root[data-mantine-color-scheme='light'] {
+    --rm-live: var(--mantine-color-green-8);
+    --rm-stale: var(--mantine-color-orange-8);
+    --rm-lost: var(--mantine-color-red-8);
+    --rm-flap: var(--mantine-color-orange-8);
+}
+
+:root[data-mantine-color-scheme='dark'] {
+    --rm-live: var(--mantine-color-green-4);
+    --rm-stale: var(--mantine-color-yellow-4);
+    --rm-lost: var(--mantine-color-red-4);
+    --rm-flap: var(--mantine-color-orange-4);
+}
+
+.rm-card {
+    transition: opacity 120ms linear, border-color 120ms linear, box-shadow 120ms linear;
+}
+
+.rm-card:focus-visible,
+.rm-more:focus-visible {
+    outline: 2px solid var(--raven-accent);
+    outline-offset: 3px;
+}
+
+.rm-more:hover {
+    color: var(--raven-text);
+    border-color: var(--raven-text-muted);
+}
+
+/* "Skip the map": off screen until it has keyboard focus. */
+.rm-skip {
+    position: absolute;
+    left: -10000px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+}
+
+.rm-skip:focus {
+    position: static;
+    width: auto;
+    height: auto;
+    display: inline-block;
+    margin-bottom: 8px;
+    padding: 4px 10px;
+    border: 1px solid var(--raven-accent);
+    border-radius: var(--mantine-radius-sm);
+    background: var(--raven-surface);
+    color: var(--raven-text);
+    font-size: var(--mantine-font-size-sm);
+}
+
+/* Nothing on this map moves on its own; hover fades are switched off too. */
+@media (prefers-reduced-motion: reduce) {
+    .rm-board *,
+    .rm-board {
+        transition: none !important;
+        animation: none !important;
+    }
+}

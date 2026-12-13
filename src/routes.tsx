@@ -66,6 +66,12 @@ export const routeSections: RouteSection[] = [
       page('/users', 'Users', () => import('./pages/Users.tsx'), 'users'),
       page('/groups', 'Groups', () => import('./pages/Groups.tsx'), 'groups'),
       page(
+        '/network',
+        'Network',
+        () => import('./pages/RadioNetwork/index.tsx'),
+        'radio_network'
+      ),
+      page(
         '/server-requests',
         'Server Requests',
         () => import('./pages/ServerRequests/index.tsx'),
@@ -107,8 +113,11 @@ export const routeSections: RouteSection[] = [
   },
   {
     section: 'legacy',
-    // The scheduler page moved into Server Requests.
-    entries: [{ path: '/jobs', redirectTo: '/server-requests' }],
+    // The scheduler page moved into Server Requests; Radio network was renamed Network.
+    entries: [
+      { path: '/jobs', redirectTo: '/server-requests' },
+      { path: '/radio-network', redirectTo: '/network' },
+    ],
   },
 ];
 

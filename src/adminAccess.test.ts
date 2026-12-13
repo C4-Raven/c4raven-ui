@@ -9,6 +9,7 @@ describe('adminAreaForPath', () => {
         expect(adminAreaForPath('/server-requests')).toBe('server_requests');
         expect(adminAreaForPath('/link_account')).toBe('takgov');
         expect(adminAreaForPath('/meshtastic')).toBe('meshtastic');
+        expect(adminAreaForPath('/network')).toBe('radio_network');
     });
 
     it('leaves ordinary pages alone', () => {
@@ -55,5 +56,15 @@ describe('canOpenPath', () => {
         expect(canOpenPath('/meshtastic')).toBe(false);
         storeAdminAccess({ roles: [{ name: 'admin_viewer' }], admin_view_areas: ['meshtastic'] });
         expect(canOpenPath('/meshtastic')).toBe(true);
+    });
+
+    it('opens Radio network to a read-only admin only with its area on', () => {
+        storeAdminAccess({ roles: [{ name: 'admin_viewer' }], admin_view_areas: ['groups'] });
+        expect(canOpenPath('/network')).toBe(false);
+        storeAdminAccess({ roles: [{ name: 'admin_viewer' }], admin_view_areas: ['radio_network'] });
+        expect(canOpenPath('/network')).toBe(true);
+        expect(isReadOnlyAdmin()).toBe(true);
+        storeAdminAccess({ roles: [{ name: 'administrator' }] });
+        expect(canOpenPath('/network')).toBe(true);
     });
 });
