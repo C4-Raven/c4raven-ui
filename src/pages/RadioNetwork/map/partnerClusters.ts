@@ -1,5 +1,5 @@
 /**
- * The Radio network map's optional Federation layer: each partner server becomes a
+ * The Network tab map's optional Federation layer: each partner server becomes a
  * cluster box like a radio network's, holding the devices heard from that server
  * (topology.federated). Partner names and connection state come from Users routing
  * (GET /api/fedhub/user_routes). Our own users are never drawn here: the layer is

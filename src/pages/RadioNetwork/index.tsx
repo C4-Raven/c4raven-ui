@@ -2,7 +2,7 @@ import { useFeatures } from '../../features';
 import RadioNetworkPage, { RadioNetworkUnavailable } from './RadioNetworkPage';
 
 /**
- * Admin page "Radio network" (/network). Hidden in TAK Server mode, where the TAK Server
+ * Admin page "Network" (/network). Hidden in TAK Server mode, where the TAK Server
  * holds the device connections: the nav item and the area switch are hidden too, and the API
  * answers 404 not_available (which the page also handles, for a stale cached answer).
  */

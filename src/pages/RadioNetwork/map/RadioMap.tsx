@@ -1,5 +1,5 @@
 /**
- * The Radio network page's map: this server in the middle, a dashed cluster box per
+ * The Network tab's map: this server in the middle, a dashed cluster box per
  * radio network (plus "Radio port, no matching network" and "Internet & cellular")
  * in two stacks either side, gateways fanning out to the devices they relay, and a
  * health-styled line wherever there is a real hop. With the Federation layer on, each

@@ -1,6 +1,6 @@
 /**
  * Shapes of the /api/radio endpoints (server: raven/blueprints/raven_api/radio_api.py) and the
- * pure health helpers shared by the Radio network page and its map (./map).
+ * pure health helpers shared by the Network tab and its map (./map).
  *
  * Read-only admins get `ip: null`, `cidr: null` and every `can.*` false; the page never asks
  * them for anything the server would refuse.

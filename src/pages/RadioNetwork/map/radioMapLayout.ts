@@ -1,5 +1,5 @@
 /**
- * Pure layout behind the Radio network map (RadioMap): one dashed cluster box per
+ * Pure layout behind the Network tab's map (RadioMap): one dashed cluster box per
  * radio network (plus "Radio port, no matching network", "Internet & cellular" and,
  * with the Federation layer on, one per partner server), two height-balanced stacks either side of this server, gateway families down the
  * left of each box and direct devices in a grid. Free of React so it can be unit

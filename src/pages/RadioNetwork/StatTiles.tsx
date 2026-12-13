@@ -25,7 +25,7 @@ function TileButton({ pressed, onClick, label, children }: {
     );
 }
 
-/** Online / Stale / Lost / Radio networks. The first three filter the devices; the last jumps to the editor. */
+/** Online / Stale / Lost / Networks. The first three filter the devices; the last jumps to the editor. */
 export function StatTiles({ summary, networkCount, health, onHealth, onNetworks }: {
     summary: TopologySummary;
     networkCount: number;

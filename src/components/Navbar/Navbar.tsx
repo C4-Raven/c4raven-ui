@@ -109,7 +109,7 @@ export default function Navbar({ onNavigate }: NavbarProps) {
         if (item.link === '/meshtastic' && features?.meshtastic !== true) {return false;}
         // Only Raven on top of a TAK Server has a TAK Server page
         if (item.link === '/tak_server' && features?.takServer !== true) {return false;}
-        // Radio network is Raven's own connection layer, which a TAK Server replaces
+        // Network is Raven's own connection layer, which a TAK Server replaces
         if (item.link === '/network' && features?.takServer === true) {return false;}
         const area = ADMIN_AREAS.find((a) => a.link === item.link);
         return area ? canSeeArea(area.area) : superAdmin;

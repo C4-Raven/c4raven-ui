@@ -65,7 +65,7 @@ function Counts({ network }: { network: RadioNetwork }) {
 }
 
 /**
- * "Radio networks": the address ranges that put devices into a network. Inline add / edit,
+ * "Networks": the address ranges that put devices into a network. Inline add / edit,
  * remove with a confirm. Read-only admins see names, types and counts only.
  */
 export function NetworksSection({

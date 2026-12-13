@@ -80,7 +80,7 @@ describe('Navbar Meshtastic entry', () => {
     });
 });
 
-describe('Navbar Radio network entry', () => {
+describe('Navbar Network entry', () => {
     beforeEach(() => {
         localStorage.clear();
         resetFeatures();

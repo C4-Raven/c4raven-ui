@@ -1,5 +1,5 @@
 /**
- * The Radio network map's optional federation layer: an on/off switch remembered in
+ * The Network tab map's optional federation layer: an on/off switch remembered in
  * this browser (off by default, the map can get crowded) and, while on, Users routing
  * polled every 30 s for each partner server's name and connection state. Nothing is
  * requested while off.

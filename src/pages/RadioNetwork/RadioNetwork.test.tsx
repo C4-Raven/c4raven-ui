@@ -102,7 +102,7 @@ afterEach(() => {
     vi.useRealTimers();
 });
 
-describe('Radio network page: overview', () => {
+describe('Network tab: overview', () => {
     it('shows the header, live age, tiles and the network rows', async () => {
         await renderPage();
         expect(screen.getByRole('heading', { name: 'Network', level: 1 })).toBeInTheDocument();
@@ -153,7 +153,7 @@ describe('Radio network page: overview', () => {
     });
 });
 
-describe('Radio network page: table', () => {
+describe('Network tab: table', () => {
     it('lists devices with kind, network, IP and flags', async () => {
         await renderPage();
         await openTable();
@@ -191,7 +191,7 @@ describe('Radio network page: table', () => {
     });
 });
 
-describe('Radio network page: editor', () => {
+describe('Network tab: editor', () => {
     beforeEach(() => {
         api.post.mockImplementation((url: string, body: any) => {
             if (url === '/api/radio/networks/preview') {
@@ -348,7 +348,7 @@ describe('Radio network page: editor', () => {
     });
 });
 
-describe('Radio network page: device drawer', () => {
+describe('Network tab: device drawer', () => {
     async function openDevice(callsign: string) {
         await renderPage();
         await openTable();
@@ -462,7 +462,7 @@ describe('Radio network page: device drawer', () => {
     });
 });
 
-describe('Radio network page: ping all', () => {
+describe('Network tab: ping all', () => {
     it('confirms, runs the job, shows progress and the results', async () => {
         let polls = 0;
         api.post.mockResolvedValue({ status: 202, data: { job_id: 'j1' } });
@@ -525,7 +525,7 @@ describe('Radio network page: ping all', () => {
     });
 });
 
-describe('Radio network page: read-only admin', () => {
+describe('Network tab: read-only admin', () => {
     beforeEach(() => {
         storeAdminAccess({ roles: [{ name: 'admin_viewer' }], admin_view_areas: ['radio_network'] });
         [server.topology, server.networks] = redacted(topology(), networksResponse()) as [Topology, NetworksResponse];
@@ -556,7 +556,7 @@ describe('Radio network page: read-only admin', () => {
     });
 });
 
-describe('Radio network page: empty and error states', () => {
+describe('Network tab: empty and error states', () => {
     it('invites the first network and warns that radio users may be hiding', async () => {
         server.networks = { networks: [], can_edit: true };
         server.topology = topology({ devices: [device()] });
@@ -617,7 +617,7 @@ describe('Radio network page: empty and error states', () => {
     });
 });
 
-describe('Radio network page: federation switch', () => {
+describe('Network tab: federation switch', () => {
     const routes = { partners: [{ id: 'p1', name: 'Alpha', enabled: true, status: 'connected', kind: null }], users: [], orphans: [] };
 
     it('is off by default and asks for nothing', async () => {

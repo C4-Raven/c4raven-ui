@@ -1,5 +1,5 @@
 /**
- * Address-range checks for the Radio networks editor, run as the admin types. The server
+ * Address-range checks for the Networks editor, run as the admin types. The server
  * (POST /api/radio/networks/preview and the save itself) has the final word; these give an
  * instant answer and keep obviously wrong ranges from ever being sent.
  *
