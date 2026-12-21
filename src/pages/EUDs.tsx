@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import { Badge, Group, Stack, Text, Tooltip } from '@mantine/core';
+import { Badge, Group, Stack, Text } from '@mantine/core';
 import { DataTable, type DataTableSortStatus } from 'mantine-datatable';
 import { useTranslation } from 'react-i18next';
-import { Organization12Regular, Phone20Regular } from '@fluentui/react-icons';
+import { Phone20Regular } from '@fluentui/react-icons';
 import axios from '@/axios_config';
 import { apiRoutes } from '@/apiRoutes';
 import { PageHeader, Panel } from '@/components/ui';
 import { EmptyState, formatDateTime, formatRelative, parseDate, PulseDot } from './ServerRequests/shared';
-import { federatedFromLabel } from './eudFederation';
-import { errorText, NO_ESCAPE, notifyFailure, DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS, PANEL_TABLE } from './pageUtils';
+import { FederatedFromBadge } from '@/components/FederatedFromBadge';
+import { errorText, notifyFailure, DEFAULT_PAGE_SIZE, PAGE_SIZE_OPTIONS, PANEL_TABLE } from './pageUtils';
 
 interface EUD {
     callsign: string | null;
@@ -104,22 +104,7 @@ export default function EUDs() {
                                 <Group gap={6} wrap="nowrap">
                                     <Text size="sm" fw={500}>{e.callsign}</Text>
                                     {e.federated_from && (
-                                        <Tooltip
-                                            withArrow
-                                            label={t('Federation Hub server ID: {{id}}', { id: e.federated_from, ...NO_ESCAPE })}
-                                        >
-                                            <Badge
-                                                size="sm"
-                                                color="indigo"
-                                                variant="light"
-                                                leftSection={<Organization12Regular />}
-                                            >
-                                                {t('Federated from {{server}}', {
-                                                    server: federatedFromLabel(e.federated_from, e.federated_from_name),
-                                                    ...NO_ESCAPE,
-                                                })}
-                                            </Badge>
-                                        </Tooltip>
+                                        <FederatedFromBadge id={e.federated_from} name={e.federated_from_name} />
                                     )}
                                 </Group>
                             ),

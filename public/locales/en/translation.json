@@ -2357,5 +2357,7 @@
   "Networks": "Networks",
   "The Network page isn’t available when Raven runs on top of a TAK Server: the TAK Server holds the device connections.": "The Network page isn’t available when Raven runs on top of a TAK Server: the TAK Server holds the device connections.",
   "You can look but not change anything. Networks can’t be edited, devices can’t be pinged or disconnected, and IP addresses and ranges are hidden.": "You can look but not change anything. Networks can’t be edited, devices can’t be pinged or disconnected, and IP addresses and ranges are hidden.",
-  "Ping is for radios. This device is on the internet or cellular: if it’s connected, it’s talking to the server.": "Ping is for radios. This device is on the internet or cellular: if it’s connected, it’s talking to the server."
+  "Ping is for radios. This device is on the internet or cellular: if it’s connected, it’s talking to the server.": "Ping is for radios. This device is on the internet or cellular: if it’s connected, it’s talking to the server.",
+  "Online: a device is connected now": "Online: a device is connected now",
+  "Online: heard from its partner server in the last 10 minutes": "Online: heard from its partner server in the last 10 minutes"
 }
