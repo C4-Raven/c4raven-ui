@@ -23,9 +23,11 @@ the browser.
 ## What's in it
 
 The dashboard surfaces everything an operator or admin needs at a glance:
-server CPU/memory/disk and uptime, connected EUDs (End User Devices), active
-alerts, and system details, alongside dedicated pages for the live map, data
-packages, video streams and recordings, missions, and groups.
+CPU, memory, disk and network charts (the server keeps the last hour, so
+there's no gap when you come back to the page), uptime, how many EUDs (End
+User Devices) are online, active alerts, and system details, alongside
+dedicated pages for the live map, data packages, video streams and
+recordings, missions, and groups.
 
 <p align="center">
   <img src="docs/screenshots/dashboard.png" alt="C4 Raven dashboard" width="700">
@@ -48,7 +50,9 @@ to force a new password on next login, or issue a system-generated temporary
 password for someone who's completely locked out. The same menu covers
 enrolling a device — a QR code that pre-fills the server address and username
 for ATAK/WinTAK's Quick Connect (the user still enters their own password) —
-and pushing a file straight to someone's TAK device.
+and pushing a file straight to someone's TAK device. A dot next to each user
+shows who is online right now; users from a Federation Hub partner count as
+online while the partner relays them, and carry a "Federated from" badge.
 
 <p align="center">
   <img src="docs/screenshots/users.png" alt="Admin users page with the per-user actions menu open" width="700">
