@@ -113,10 +113,6 @@ export const apiRoutes = {
   videoRecordingDelete: '/api/videos/recording',
   videoRecordingList: '/api/videos/recordings',
 
-  // Meshtastic
-  meshtasticChannels: '/api/meshtastic/channel',
-  meshtasticPsk: '/api/meshtastic/generate_psk',
-
   // Plugins and device profiles
   pluginPackages: '/api/packages',
   pluginRepo: '/api/plugins/repo',

@@ -10,7 +10,7 @@ if (!('fonts' in document)) {
     });
 }
 
-let features: Record<string, unknown> = { map: true, meshtastic: false };
+let features: Record<string, unknown> = { map: true };
 let certificates: Record<string, unknown>[] = [];
 const posted: { url: string; body: any }[] = [];
 
@@ -45,7 +45,7 @@ const takCert = {
 };
 
 function tak(capabilities: string[]) {
-    return { map: true, meshtastic: false, takServer: true, tak: { login: false, capabilities, version: '5.8' } };
+    return { map: true, takServer: true, tak: { login: false, capabilities, version: '5.8' } };
 }
 
 const open = () => render(<UserCertificatesModal username="alice" opened onClose={() => {}} />);
@@ -59,7 +59,7 @@ describe('UserCertificatesModal', () => {
     });
 
     it('keeps the Raven controls, enrollment blocks included, outside TAK Server mode', async () => {
-        features = { map: true, meshtastic: false };
+        features = { map: true };
         certificates = [ravenCert];
         open();
         expect(await screen.findByText('0A1B')).toBeInTheDocument();

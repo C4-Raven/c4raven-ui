@@ -19,24 +19,24 @@ describe('loadFeatures', () => {
         get.mockReset();
     });
 
-    it('reads both switches from the server', async () => {
-        get.mockResolvedValue({ status: 200, data: { map: false, meshtastic: true } });
-        expect(await loadFeatures()).toEqual({ map: false, meshtastic: true, ...OFF });
-        expect(JSON.parse(String(localStorage.getItem('features')))).toEqual({ map: false, meshtastic: true, ...OFF });
+    it('reads the map switch from the server', async () => {
+        get.mockResolvedValue({ status: 200, data: { map: false } });
+        expect(await loadFeatures()).toEqual({ map: false, ...OFF });
+        expect(JSON.parse(String(localStorage.getItem('features')))).toEqual({ map: false, ...OFF });
     });
 
-    it('treats a server without the meshtastic key as Meshtastic off', async () => {
-        get.mockResolvedValue({ status: 200, data: { map: true } });
-        expect(await loadFeatures()).toEqual({ map: true, meshtastic: false, ...OFF });
+    it('ignores keys it does not know', async () => {
+        get.mockResolvedValue({ status: 200, data: { map: true, retired: true } });
+        expect(await loadFeatures()).toEqual({ map: true, ...OFF });
     });
 
-    it('keeps the map and leaves Meshtastic off on a server without /api/features', async () => {
+    it('keeps the map on a server without /api/features', async () => {
         get.mockImplementation(notFound);
-        expect(await loadFeatures()).toEqual({ map: true, meshtastic: false, ...OFF });
+        expect(await loadFeatures()).toEqual({ map: true, ...OFF });
     });
 
     it('asks only once per page load', async () => {
-        get.mockResolvedValue({ status: 200, data: { map: true, meshtastic: false } });
+        get.mockResolvedValue({ status: 200, data: { map: true } });
         await loadFeatures();
         await loadFeatures();
         expect(get).toHaveBeenCalledTimes(1);
@@ -45,8 +45,8 @@ describe('loadFeatures', () => {
     it('asks again after a failed request', async () => {
         get.mockRejectedValueOnce(new Error('network'));
         expect(await loadFeatures()).toBeNull();
-        get.mockResolvedValue({ status: 200, data: { map: true, meshtastic: true } });
-        expect(await loadFeatures()).toEqual({ map: true, meshtastic: true, ...OFF });
+        get.mockResolvedValue({ status: 200, data: { map: false } });
+        expect(await loadFeatures()).toEqual({ map: false, ...OFF });
     });
 
     it('reads TAK Server mode with its login switch, version and known capabilities', async () => {
@@ -54,14 +54,12 @@ describe('loadFeatures', () => {
             status: 200,
             data: {
                 map: true,
-                meshtastic: false,
                 takServer: true,
                 tak: { login: true, capabilities: ['certs.revoke', 'not.a.capability', 7], version: '5.8-RELEASE-69' },
             },
         });
         expect(await loadFeatures()).toEqual({
             map: true,
-            meshtastic: false,
             takServer: true,
             tak: { login: true, capabilities: ['certs.revoke'], version: '5.8-RELEASE-69' },
         });
@@ -71,7 +69,6 @@ describe('loadFeatures', () => {
         get.mockResolvedValue({ status: 200, data: { map: true, takServer: true, tak: 'nope' } });
         expect(await loadFeatures()).toEqual({
             map: true,
-            meshtastic: false,
             takServer: true,
             tak: { login: false, capabilities: [], version: null },
         });
@@ -79,22 +76,21 @@ describe('loadFeatures', () => {
 
     it('ignores a tak block when TAK Server mode is off', async () => {
         get.mockResolvedValue({ status: 200, data: { map: true, takServer: false, tak: { login: true } } });
-        expect(await loadFeatures()).toEqual({ map: true, meshtastic: false, ...OFF });
+        expect(await loadFeatures()).toEqual({ map: true, ...OFF });
     });
 
     it('reads a value cached before the takServer key existed as TAK Server mode off', () => {
-        localStorage.setItem('features', JSON.stringify({ map: true, meshtastic: true }));
+        localStorage.setItem('features', JSON.stringify({ map: false }));
         get.mockReturnValue(new Promise(() => {}));
         const { result } = renderHook(() => useFeatures());
-        expect(result.current).toEqual({ map: true, meshtastic: true, ...OFF });
+        expect(result.current).toEqual({ map: false, ...OFF });
     });
 });
 
 describe('takAllows', () => {
-    const raven: Features = { map: true, meshtastic: false, takServer: false, tak: null };
+    const raven: Features = { map: true, takServer: false, tak: null };
     const tak = (capabilities: TakCapability[]): Features => ({
         map: true,
-        meshtastic: false,
         takServer: true,
         tak: { login: false, capabilities, version: null },
     });

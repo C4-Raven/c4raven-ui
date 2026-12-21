@@ -41,8 +41,6 @@ import {
     PhoneLaptop20Regular,
     PuzzlePiece20Filled,
     PuzzlePiece20Regular,
-    Router20Filled,
-    Router20Regular,
     Server20Filled,
     Server20Regular,
     ServerLink20Filled,
@@ -84,7 +82,6 @@ const adminLinks: NavItemDef[] = [
     { link: '/link_account', label: t('Link TAK.gov Account'), icon: Link20Regular, activeIcon: Link20Filled },
     { link: '/federation_hub', label: t('Federation Hub'), icon: Organization20Regular, activeIcon: Organization20Filled },
     { link: '/supporting_documents', label: t('Supporting Documents'), icon: DocumentText20Regular, activeIcon: DocumentText20Filled },
-    { link: '/meshtastic', label: t('Meshtastic'), icon: Router20Regular, activeIcon: Router20Filled },
     { link: '/tak_server', label: t('TAK Server'), icon: ServerLink20Regular, activeIcon: ServerLink20Filled },
 ];
 
@@ -105,8 +102,6 @@ export default function Navbar({ onNavigate }: NavbarProps) {
     const readOnlyAdmin = isAdminViewer();
     const features = useFeatures();
     const visibleAdminLinks = adminLinks.filter((item) => {
-        // Meshtastic is off unless the server says it is on
-        if (item.link === '/meshtastic' && features?.meshtastic !== true) {return false;}
         // Only Raven on top of a TAK Server has a TAK Server page
         if (item.link === '/tak_server' && features?.takServer !== true) {return false;}
         // Network is Raven's own connection layer, which a TAK Server replaces

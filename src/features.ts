@@ -34,8 +34,6 @@ export interface TakInfo {
 /** The optional parts of the web UI this server has turned on (GET /api/features). */
 export interface Features {
   map: boolean;
-  /** The admin-only Meshtastic page (RAVEN_ENABLE_MESHTASTIC); off unless the server says on. */
-  meshtastic: boolean;
   /** TAK Server mode: users, certs, groups and policy belong to TAK. Off unless said on. */
   takServer: boolean;
   /** Set only in TAK Server mode. */
@@ -55,14 +53,13 @@ function parseTak(data: any): TakInfo {
 }
 
 /**
- * Read the server's (or the cache's) answer: the map is on unless said off, Meshtastic and
- * TAK Server mode off unless said on.
+ * Read the server's (or the cache's) answer: the map is on unless said off, TAK Server mode
+ * off unless said on.
  */
 function parse(data: any): Features {
   const takServer = data?.takServer === true;
   return {
     map: data?.map !== false,
-    meshtastic: data?.meshtastic === true,
     takServer,
     tak: takServer ? parseTak(data?.tak) : null,
   };
@@ -71,12 +68,12 @@ function parse(data: any): Features {
 const STORAGE_KEY = 'features';
 
 /** What a server without /api/features (or without the newer keys) means. */
-const LEGACY: Features = { map: true, meshtastic: false, takServer: false, tak: null };
+const LEGACY: Features = { map: true, takServer: false, tak: null };
 
 function cached(): Features | null {
   try {
     const value = JSON.parse(String(localStorage.getItem(STORAGE_KEY)));
-    // A value cached before the meshtastic or takServer keys existed reads as off
+    // A value cached before the takServer key existed reads as off
     return value && typeof value.map === 'boolean' ? parse(value) : null;
   } catch {
     return null;
@@ -91,7 +88,6 @@ export function loadFeatures(): Promise<Features | null> {
     request = axios
       .get(apiRoutes.serverFeatures)
       .then((response) => {
-        // A server from before the Meshtastic switch has no meshtastic key: off
         const features = parse(response.data);
         localStorage.setItem(STORAGE_KEY, JSON.stringify(features));
         return features;

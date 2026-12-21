@@ -16,7 +16,7 @@ const ORIGINAL_WORK = [
   'Remote Clear',
   'Mission detail and export',
   'Device profiles and server requests pages',
-  'Optional Meshtastic and map features',
+  'Optional map feature',
   'Raven UI component kit, styling and logo',
 ];
 

@@ -34,7 +34,6 @@ describe('route table', () => {
         '/link_account',
         '/federation_hub',
         '/supporting_documents',
-        '/meshtastic',
         '/tak_server',
       ].sort()
     );

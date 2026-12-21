@@ -25,8 +25,7 @@ the browser.
 The dashboard surfaces everything an operator or admin needs at a glance:
 server CPU/memory/disk and uptime, connected EUDs (End User Devices), active
 alerts, and system details, alongside dedicated pages for the live map, data
-packages, video streams and recordings, missions, groups, and Meshtastic
-integration.
+packages, video streams and recordings, missions, and groups.
 
 <p align="center">
   <img src="docs/screenshots/dashboard.png" alt="C4 Raven dashboard" width="700">

@@ -22,7 +22,6 @@ as part of this program:
   src/pages/ServerRequests/         server requests (except ScheduledJobsTab.tsx)
   src/pages/MissionDetail.tsx, src/pages/Dashboard/MessageTraffic.tsx,
   src/pages/Dashboard/serverStatus.ts
-  src/pages/MeshtasticGate.tsx, src/pages/MeshtasticOffNotice.tsx,
   src/pages/Map/{MapGate,MapDisplayControl}.tsx, src/pages/Map/mapDisplay.ts,
   src/features.ts, src/lazyPage.ts  optional features
   src/adminAccess.ts, src/components/{AdminAreasModal,AdminOnlyNotice,

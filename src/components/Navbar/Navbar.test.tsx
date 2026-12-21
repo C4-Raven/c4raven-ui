@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router';
 import i18n from 'i18next';
 import { render, waitFor } from '@test-utils';
 
-let features: Record<string, boolean> = { map: true, meshtastic: false };
+let features: Record<string, boolean> = { map: true };
 let me: { roles: { name: string }[]; admin_view_areas?: AdminArea[] } = { roles: [{ name: 'administrator' }] };
 
 vi.mock('../../axios_config', () => ({
@@ -42,44 +42,6 @@ function renderNavbar() {
     );
 }
 
-describe('Navbar Meshtastic entry', () => {
-    beforeEach(() => {
-        localStorage.clear();
-        resetFeatures();
-        me = { roles: [{ name: 'administrator' }] };
-    });
-
-    it('is hidden when the server has Meshtastic off', async () => {
-        features = { map: true, meshtastic: false };
-        renderNavbar();
-        await settled('/users');
-        expect(link('/meshtastic')).toBeNull();
-    });
-
-    it('is shown to an administrator when the server has it on', async () => {
-        features = { map: true, meshtastic: true };
-        renderNavbar();
-        await waitFor(() => expect(link('/meshtastic')).not.toBeNull());
-        expect(link('/users')).not.toBeNull();
-    });
-
-    it('is hidden from a read-only admin without the Meshtastic area', async () => {
-        features = { map: true, meshtastic: true };
-        me = { roles: [{ name: 'admin_viewer' }], admin_view_areas: ['groups'] };
-        renderNavbar();
-        await settled('/groups');
-        expect(link('/meshtastic')).toBeNull();
-    });
-
-    it('is shown to a read-only admin with the Meshtastic area', async () => {
-        features = { map: true, meshtastic: true };
-        me = { roles: [{ name: 'admin_viewer' }], admin_view_areas: ['meshtastic'] };
-        renderNavbar();
-        await waitFor(() => expect(link('/meshtastic')).not.toBeNull());
-        expect(link('/users')).toBeNull();
-    });
-});
-
 describe('Navbar Network entry', () => {
     beforeEach(() => {
         localStorage.clear();
@@ -88,20 +50,20 @@ describe('Navbar Network entry', () => {
     });
 
     it('is shown to an administrator', async () => {
-        features = { map: true, meshtastic: false, takServer: false };
+        features = { map: true, takServer: false };
         renderNavbar();
         await waitFor(() => expect(link('/network')).not.toBeNull());
     });
 
     it('is hidden in TAK Server mode', async () => {
-        features = { map: true, meshtastic: false, takServer: true };
+        features = { map: true, takServer: true };
         renderNavbar();
         await settled('/users');
         expect(link('/network')).toBeNull();
     });
 
     it('is hidden from a read-only admin without the Radio network area', async () => {
-        features = { map: true, meshtastic: false, takServer: false };
+        features = { map: true, takServer: false };
         me = { roles: [{ name: 'admin_viewer' }], admin_view_areas: ['groups'] };
         renderNavbar();
         await settled('/groups');
@@ -109,7 +71,7 @@ describe('Navbar Network entry', () => {
     });
 
     it('is shown to a read-only admin with the Radio network area', async () => {
-        features = { map: true, meshtastic: false, takServer: false };
+        features = { map: true, takServer: false };
         me = { roles: [{ name: 'admin_viewer' }], admin_view_areas: ['radio_network'] };
         renderNavbar();
         await waitFor(() => expect(link('/network')).not.toBeNull());
