@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useSyncExternalStore } from 'react';
 import { Group, SimpleGrid, Text, Tooltip } from '@mantine/core';
 import { AreaChart } from '@mantine/charts';
 import { format, parseISO } from 'date-fns';
@@ -7,6 +7,8 @@ import axios from '../../axios_config';
 import { apiRoutes } from '../../apiRoutes';
 import { formatBytes } from '../../bytes_formatter';
 import { Panel, Section } from '@/components/ui';
+import { createLiveStore } from './liveStore';
+import { RecordingFor } from './RecordingFor';
 
 // Server side the samples are once a minute, so polling faster gains nothing
 const POLL_INTERVAL_MS = 15000;
@@ -77,25 +79,21 @@ function byCategory(t: (key: string) => string, values: Record<string, number>):
         .join(' · ');
 }
 
+/** The last summary, kept across visits so the section doesn't vanish and refill on return. */
+export const trafficStore = createLiveStore<MetricsSummary | null>({
+    initial: null,
+    intervalMs: POLL_INTERVAL_MS,
+    fetch: () => axios.get(apiRoutes.serverMetricsSummary, { params: { minutes: HISTORY_MINUTES }, timeout: 10_000 }).then((r) => {
+        if (r.status !== 200) { throw new Error(`HTTP ${r.status}`); }
+        return r.data;
+    }),
+    // An older or broken server answers without the summary shape: keep what we had
+    onData: (prev, data) => (Array.isArray((data as MetricsSummary | null)?.history) ? data as MetricsSummary : prev),
+});
+
 export default function MessageTraffic() {
     const { t } = useTranslation();
-    const [summary, setSummary] = useState<MetricsSummary | null>(null);
-
-    useEffect(() => {
-        const fetchSummary = () => {
-            axios.get(apiRoutes.serverMetricsSummary, { params: { minutes: HISTORY_MINUTES } })
-                .then((r) => {
-                    if (r.status === 200) {setSummary(r.data);}
-                })
-                .catch((err) => console.log(err));
-        };
-
-        fetchSummary();
-        const interval = setInterval(() => {
-            if (!document.hidden) {fetchSummary();}
-        }, POLL_INTERVAL_MS);
-        return () => clearInterval(interval);
-    }, []);
+    const summary = useSyncExternalStore(trafficStore.subscribe, trafficStore.getSnapshot);
 
     if (!summary) {
         return null;
@@ -112,13 +110,20 @@ export default function MessageTraffic() {
         .join(' · ');
     const staleSources = summary.sources.filter((source) => source.stale).map((source) => source.source);
     const rate = (value: number | null) => (value === null ? '—' : `${numberFormat.format(value)}/min`);
+    // The chart starts at the oldest sample the server still holds
+    const since = history.length && Number.isFinite(history[0].time) ? history[0].time : null;
 
     return (
         <Section
           title={t('Message traffic')}
-          description={staleSources.length
-              ? <Text span inherit c="orange">{t('Not reporting: {{sources}}', { sources: staleSources.join(', ') })}</Text>
-              : t('Per minute · last {{minutes}} min', { minutes: summary.history_minutes })}
+          description={(
+              <>
+                  {since !== null && <><RecordingFor since={since} />{' · '}</>}
+                  {staleSources.length
+                      ? <Text span inherit c="orange">{t('Not reporting: {{sources}}', { sources: staleSources.join(', ') })}</Text>
+                      : t('Per minute · last {{minutes}} min', { minutes: summary.history_minutes })}
+              </>
+          )}
         >
             <Panel>
                 <SimpleGrid cols={{ base: 2, sm: 3, lg: 6 }} spacing="lg" mb="lg">

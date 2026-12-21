@@ -9,14 +9,12 @@ export interface ServerStatus {
   server: { version: string; pythonVersion: string; uptimeSeconds: number; startedAt: string };
   host: {
     hostname: string;
-    kernel: string;
     kernelRelease: string;
-    kernelBuild: string;
     arch: string;
     bootedAt: string;
     uptimeSeconds: number;
   };
-  os: { name: string; prettyName: string; version: string; codename: string };
+  os: { name: string; prettyName: string; version: string };
   /** Cumulative interface counters; rates come from the change between two replies. */
   netTotals: { received: number; sent: number } | null;
 }
@@ -29,14 +27,12 @@ export const EMPTY_STATUS: ServerStatus = {
   server: { version: '', pythonVersion: '', uptimeSeconds: 0, startedAt: '' },
   host: {
     hostname: '',
-    kernel: '',
     kernelRelease: '',
-    kernelBuild: '',
     arch: '',
     bootedAt: '',
     uptimeSeconds: 0,
   },
-  os: { name: '', prettyName: '', version: '', codename: '' },
+  os: { name: '', prettyName: '', version: '' },
   netTotals: null,
 };
 
@@ -72,9 +68,7 @@ export function parseServerStatus(body: any): ServerStatus {
     },
     host: {
       hostname: str(uname.node),
-      kernel: str(uname.system),
       kernelRelease: str(uname.release),
-      kernelBuild: str(uname.version),
       arch: str(uname.machine),
       bootedAt: when(body?.system_boot_time),
       uptimeSeconds: num(body?.system_uptime),
@@ -83,8 +77,19 @@ export function parseServerStatus(body: any): ServerStatus {
       name: str(os.NAME),
       prettyName: str(os.PRETTY_NAME),
       version: str(os.VERSION),
-      codename: str(os.VERSION_CODENAME),
     },
     netTotals: net ? { received: num(net.bytes_recv), sent: num(net.bytes_sent) } : null,
   };
+}
+
+/** How busy a percentage resource is; the word and colour on its card. */
+export type UsageState = 'normal' | 'high' | 'critical';
+
+export const HIGH_PERCENT = 75;
+export const CRITICAL_PERCENT = 90;
+
+export function usageState(percent: number): UsageState {
+  if (percent >= CRITICAL_PERCENT) { return 'critical'; }
+  if (percent >= HIGH_PERCENT) { return 'high'; }
+  return 'normal';
 }
