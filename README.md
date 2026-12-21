@@ -38,7 +38,14 @@ account an admin flags) are forced through a real onboarding sequence on
 their next login: if two-factor authentication isn't configured yet, the
 login page generates a QR code and walks the user through setting it up
 inline, and if a password change is required, they're taken straight to
-setting a new one before they can do anything else.
+setting a new one before they can do anything else. That includes the very
+first sign-in on a new server: the installer ends by printing
+`Username: Admin` and `Password: password`, and that password has to be
+changed straight away.
+
+<p align="center">
+  <img src="docs/screenshots/first-sign-in.png" alt="Change Password page shown at the first sign-in" width="600">
+</p>
 
 <p align="center">
   <img src="docs/screenshots/2fa-setup.png" alt="Inline two-factor setup on the login screen" width="600">
@@ -55,7 +62,7 @@ shows who is online right now; users from a Federation Hub partner count as
 online while the partner relays them, and carry a "Federated from" badge.
 
 <p align="center">
-  <img src="docs/screenshots/users.png" alt="Admin users page with the per-user actions menu open" width="700">
+  <img src="docs/screenshots/users.png" alt="Admin users page with online dots and the per-user actions menu open" width="700">
 </p>
 
 Connected devices (EUDs) get their own live-updating table — platform,
@@ -75,6 +82,18 @@ for how that actually routes under the hood.
 
 <p align="center">
   <img src="docs/screenshots/groups.png" alt="Groups page listing named groups" width="700">
+</p>
+
+The admin Network page shows every device that has reached the server in
+the last 24 hours on a live map, grouped by radio network (address ranges
+you set on the same page) or Internet & cellular, with gateways and the
+radios they relay and when each was last heard. Admins can TAK-ping or
+ICMP-ping one radio or a whole network, or disconnect a device; read-only
+admins see the page with IP addresses hidden. A Federation switch adds each
+partner server with the users heard from it in the last 24 hours.
+
+<p align="center">
+  <img src="docs/screenshots/network.png" alt="Network page: radio networks, a gateway relaying radios, phones and partner servers" width="700">
 </p>
 
 ## Federation Hub
@@ -106,6 +125,15 @@ See [`docs/federation-hub`](docs/federation-hub) for the rest of the
 screenshots (status, CA groups, and the 2FA-gated admin certificate download
 for the smaller number of cases that still need Federation Hub's own native
 console directly).
+
+**Users routing** decides who shares with each partner: tick local users
+and add them to a partner server, and only those users send to it and
+receive what it sends. A partner with no routed users shares nothing, and
+since 2.5.27 federation stops after an upgrade until users are routed.
+
+<p align="center">
+  <img src="docs/screenshots/federation-routing.png" alt="Users routing tab: local users and one card per partner server" width="700">
+</p>
 
 ## Video Streaming
 

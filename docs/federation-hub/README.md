@@ -50,6 +50,19 @@ download this hub's own CA to hand to a partner so they can trust us back.
 
 ![CA Groups tab](ca-groups.jpg)
 
+## Users routing
+
+The **Users routing** tab (`src/pages/FederationHub/routing/UsersRoutingTab.tsx`)
+is the only way to share with a partner. Tick local users on the left and
+**Add selected** on a partner's card: only those users send to that partner
+and receive what it sends. A partner with no routed users shares nothing
+either way, and the **What to share** step of **Connect a server** only sets
+what the hub accepts from the partner. Since 2.5.27 the old "Fed group" no
+longer federates, so federation stops after an upgrade until users are
+routed.
+
+![Users routing tab: local users with partner badges, and one card per partner](users-routing.jpg)
+
 ## Connection map
 
 The main page shows the active policy as a **Connection map** under the
