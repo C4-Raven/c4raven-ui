@@ -5,6 +5,8 @@
 </p>
 
 <p align="center">
+  <a href="https://c4-raven.github.io"><strong>Docs</strong></a> ·
+  <a href="https://github.com/C4-Raven/c4raven-server-setup"><strong>Install</strong></a> ·
   <a href="https://c4raven.net"><strong>c4raven.net</strong></a> ·
   <a href="https://discord.gg/CxwzMQChP3"><strong>Discord</strong></a> ·
   <a href="https://www.instagram.com/c4ravenofficial/"><strong>Instagram</strong></a>
@@ -16,8 +18,9 @@ video streaming, and full administrative control over the server, all from
 the browser.
 
 > [!TIP]
-> **Looking for the guides and support?** The User Guide, the Technical
-> Documentation, the other supporting documents and help are all in our
+> **Looking for the guides?** The [User Guide](https://c4-raven.github.io/guide/)
+> and FAQ are on the [documentation site](https://c4-raven.github.io). The
+> Technical Documentation, the other supporting documents and help are in our
 > [Discord server](https://discord.gg/CxwzMQChP3).
 
 ## What's in it
@@ -77,7 +80,7 @@ it's ever checked in.
 Whether one user's position and messages reach another is controlled from
 the Groups page: a named group, or a quick pairwise connection drawn directly
 between two users, one-way or mutual. See [`c4raven-server`'s Groups and
-visibility docs](https://github.com/C4-Raven/c4raven-server#groups-and-visibility)
+visibility docs](https://github.com/C4-Raven/c4raven-server/blob/main/docs/architecture.md#groups-and-visibility)
 for how that actually routes under the hood.
 
 <p align="center">
