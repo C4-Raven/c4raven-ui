@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { EMPTY_STATUS, parseServerStatus } from './serverStatus';
+import { EMPTY_STATUS, parseServerStatus, usageState } from './serverStatus';
 
 describe('parseServerStatus', () => {
   it('maps a status reply', () => {
@@ -29,18 +29,31 @@ describe('parseServerStatus', () => {
       pythonVersion: '3.12.3',
       uptimeSeconds: 60,
     });
-    expect(s.host).toMatchObject({
+    expect(s.host).toEqual({
       hostname: 'raven',
-      kernel: 'Linux',
+      kernelRelease: '6.17',
       arch: 'x86_64',
+      bootedAt: '',
       uptimeSeconds: 3600,
     });
-    expect(s.os.prettyName).toBe('Ubuntu 25.10');
+    // The kernel build string and the OS code name are not shown, so not kept
+    expect(s.os).toEqual({ name: 'Ubuntu', prettyName: 'Ubuntu 25.10', version: '25.10' });
     expect(s.netTotals).toEqual({ received: 100, sent: 50 });
   });
 
   it('falls back to empty values for a partial reply', () => {
     expect(parseServerStatus({})).toEqual(EMPTY_STATUS);
     expect(parseServerStatus(null)).toEqual(EMPTY_STATUS);
+  });
+});
+
+describe('usageState', () => {
+  it('turns High at 75% and Critical at 90%', () => {
+    expect(usageState(0)).toBe('normal');
+    expect(usageState(74.9)).toBe('normal');
+    expect(usageState(75)).toBe('high');
+    expect(usageState(89.9)).toBe('high');
+    expect(usageState(90)).toBe('critical');
+    expect(usageState(100)).toBe('critical');
   });
 });

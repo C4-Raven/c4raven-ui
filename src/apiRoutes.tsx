@@ -116,6 +116,9 @@ export const apiRoutes = {
   // Meshtastic
   meshtasticChannels: '/api/meshtastic/channel',
   meshtasticPsk: '/api/meshtastic/generate_psk',
+  meshtasticGateway: '/api/meshtastic/gateway',
+  meshtasticPhones: '/api/meshtastic/phones',
+  meshtasticRelay: '/api/meshtastic/relay',
 
   // Plugins and device profiles
   pluginPackages: '/api/packages',

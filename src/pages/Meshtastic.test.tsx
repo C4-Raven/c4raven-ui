@@ -46,7 +46,9 @@ describe('Meshtastic page', () => {
         api.get.mockReset().mockImplementation((url: string) =>
             url === '/api/meshtastic/channel'
                 ? Promise.resolve({ status: 200, data: { results: channels, total: channels.length, current_page: 1 } })
-                : Promise.reject(new Error(`unmocked ${url}`)));
+                : url === '/api/meshtastic/gateway'
+                    ? Promise.resolve({ status: 200, data: { success: true, port: 8883, tls: true, root_topic: 'raven', json_enabled: false } })
+                    : Promise.reject(new Error(`unmocked ${url}`)));
         api.post.mockReset().mockResolvedValue({ status: 200, data: { success: true, url: 'https://meshtastic.org/e/#new' } });
         api.delete.mockReset().mockResolvedValue({ status: 200, data: { success: true } });
     });
@@ -71,6 +73,24 @@ describe('Meshtastic page', () => {
         const open = within(cards[1]);
         expect(open.getByText('No encryption')).toBeInTheDocument();
         expect(open.getByText('Region not set')).toBeInTheDocument();
+    });
+
+    it('tells the admin how to connect a gateway radio', async () => {
+        renderPage();
+        const box = within(await screen.findByTestId('meshtastic-gateway-settings'));
+        expect(await box.findByText('8883')).toBeInTheDocument();
+        expect(box.getByText('raven')).toBeInTheDocument();
+        expect(box.getByText(window.location.hostname)).toBeInTheDocument();
+        expect(box.getByRole('button', { name: 'Copy Port' })).toBeInTheDocument();
+        expect(within(screen.getByTestId('meshtastic-gateway-account')).getByText(/On the Users page/)).toBeInTheDocument();
+    });
+
+    it('offers the USB relay, or says which browsers can use it', async () => {
+        renderPage();
+        const relay = within(await screen.findByTestId('meshtastic-usb-relay'));
+        // jsdom has no Web Serial
+        expect(relay.getByText(/Use Chrome or Edge/)).toBeInTheDocument();
+        expect(within(screen.getByTestId('meshtastic-usb-settings')).getByText('Proxy to client: on')).toBeInTheDocument();
     });
 
     it('shows the channel QR code and URL in a window', async () => {

@@ -63,6 +63,8 @@ import { READ_ONLY_LABEL, ReadOnlyTip } from '../components/ReadOnlyTip';
 import { isReadOnlyAdmin } from '../adminAccess';
 import { type TakCapability, useTakMode } from '../features';
 import { SourceBadge, TAK_MANAGED_LABEL, TakTip } from '../components/TakTip';
+import { FederatedFromBadge } from '../components/FederatedFromBadge';
+import { RadioBadge } from '../components/RadioBadge';
 
 type Direction = 'IN' | 'OUT';
 
@@ -95,6 +97,51 @@ export interface User {
     groups_out?: string[];
     /** Whether the account may sign in to this website. */
     web_access?: boolean;
+    // Presence (Raven mode)
+    /** One of the account's devices is connected to the server right now. */
+    online?: boolean;
+    /** Online only because its Meshtastic radio is heard over the mesh (the phone has no internet). */
+    online_via_mesh?: boolean;
+    /** Federation Hub provenance id when the account's devices came from a partner server. */
+    federated_from?: string | null;
+    federated_from_name?: string | null;
+}
+
+/**
+ * Green dot beside an online account; a fixed-width gap otherwise. A federated account is
+ * online while its partner server keeps relaying it (heard in the last 10 minutes); a phone with
+ * no internet is online while a gateway radio hears it over Meshtastic (the last 15 minutes).
+ */
+function OnlineDot({ online, federated, viaMesh }: { online?: boolean; federated?: boolean; viaMesh?: boolean }) {
+    const dot = (
+        <span
+            role={online ? 'img' : undefined}
+            aria-label={online ? t('Online') : undefined}
+            aria-hidden={online ? undefined : true}
+            style={{
+                display: 'inline-block',
+                width: 8,
+                height: 8,
+                borderRadius: '50%',
+                background: online ? 'var(--mantine-color-green-6)' : 'transparent',
+                flexShrink: 0,
+            }}
+        />
+    );
+    return online
+        ? (
+            <Tooltip
+                withArrow
+                label={federated
+                    ? t('Online: heard from its partner server in the last 10 minutes')
+                    : viaMesh
+                        ? t('Online over Meshtastic: no internet, heard by a gateway radio in the last 15 minutes')
+                        : t('Online: a device is connected now')}
+            >
+                {dot}
+            </Tooltip>
+        )
+        : dot;
 }
 
 /** One direction's TAK groups, shown as small badges. */
@@ -863,7 +910,20 @@ export default function Users() {
                             accessor: 'username',
                             title: t('Username'),
                             sortable: true,
-                            render: (row) => <Text size="sm">{row.username}</Text>,
+                            render: (row) => (
+                                <Group gap={8} wrap="nowrap">
+                                    <OnlineDot
+                                        online={row.online}
+                                        federated={!!row.federated_from}
+                                        viaMesh={!!row.online_via_mesh}
+                                    />
+                                    <Text size="sm">{row.username}</Text>
+                                    {row.online && row.online_via_mesh && <RadioBadge />}
+                                    {row.federated_from && (
+                                        <FederatedFromBadge id={row.federated_from} name={row.federated_from_name} />
+                                    )}
+                                </Group>
+                            ),
                         },
                         ...(tak.takServer ? [
                             {

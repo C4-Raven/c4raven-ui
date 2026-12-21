@@ -19,6 +19,7 @@ import { clearSession } from './components/ui/session';
 import logo from './images/raven-logo.png';
 import headerClasses from './components/Header.module.css';
 import { useFeatures } from './features';
+import { usbRelay } from './meshtasticSerial';
 
 interface AlertEvent {
   alert_type: string;
@@ -64,6 +65,8 @@ function Shell() {
   }, []);
 
   const logout = () => {
+    // A Meshtastic radio relayed over USB stops with the admin's sign-in
+    usbRelay.stop();
     axios.post(apiRoutes.authLogout).then((response) => {
       if (response.status === 200) {
         clearSession();

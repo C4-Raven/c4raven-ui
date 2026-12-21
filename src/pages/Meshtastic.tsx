@@ -32,6 +32,7 @@ import {
     EyeOff20Regular,
     Key20Regular,
     LockOpen20Regular,
+    Phone20Regular,
     QrCode20Regular,
     Router20Regular,
     Warning20Regular,
@@ -47,6 +48,8 @@ import { ReadOnlyNotice } from '../components/ReadOnlyNotice';
 import { READ_ONLY_LABEL, ReadOnlyTip } from '../components/ReadOnlyTip';
 import { EmptyState } from './ServerRequests/shared';
 import { MeshtasticOffNotice } from './MeshtasticOffNotice';
+import { UsbGatewaySection } from './MeshtasticUsbGateway';
+import { PhonesSection } from './MeshtasticPhones';
 
 /** A stored channel as GET /api/meshtastic/channel lists it (region and preset as names). */
 export interface Channel {
@@ -171,9 +174,14 @@ function HowItWorks() {
             title: t('3. Bridge to TAK'),
             body: t('Positions and chat flow between the mesh and TAK devices through this server, on channels with uplink and downlink on.'),
         },
+        {
+            icon: <Phone20Regular />,
+            title: t('4. Link ATAK phones'),
+            body: t('With the Raven Mesh plugin, ATAK uses the phone\'s own radio, so a phone without internet still reaches this server over the mesh.'),
+        },
     ];
     return (
-        <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="lg">
+        <SimpleGrid cols={{ base: 1, sm: 2, lg: 4 }} spacing="lg">
             {items.map((it) => (
                 <Group key={it.title} gap="sm" wrap="nowrap" align="flex-start">
                     <Box c="var(--raven-accent)" style={{ display: 'flex', flexShrink: 0 }} aria-hidden>{it.icon}</Box>
@@ -184,6 +192,93 @@ function HowItWorks() {
                 </Group>
             ))}
         </SimpleGrid>
+    );
+}
+
+/** GET /api/meshtastic/gateway: what a gateway radio's MQTT module needs to reach this server. */
+export interface GatewaySettings {
+    port: number;
+    tls: boolean;
+    root_topic: string;
+    json_enabled: boolean;
+}
+
+function SettingRow({ label, value, copy }: { label: string; value: string; copy?: boolean }) {
+    return (
+        <Group gap="xs" wrap="nowrap" justify="space-between">
+            <Text size="sm" c="dimmed">{label}</Text>
+            <Group gap={4} wrap="nowrap" style={{ minWidth: 0 }}>
+                <Text size="sm" ff={copy ? 'monospace' : undefined} style={{ overflowWrap: 'anywhere' }}>{value}</Text>
+                {copy && <CopyIcon value={value} label={t('Copy {{label}}', { label, interpolation: { escapeValue: false } })} />}
+            </Group>
+        </Group>
+    );
+}
+
+/**
+ * Only the gateway radio (the one on Wi-Fi or Ethernet) talks to this server, over MQTT, and it
+ * signs in with an ordinary Raven account. Every other radio on the mesh needs no account: it
+ * appears on the map and in TAK by itself once the gateway relays its position.
+ */
+function GatewaySection() {
+    const [settings, setSettings] = useState<GatewaySettings | null>(null);
+    const [failed, setFailed] = useState(false);
+
+    useEffect(() => {
+        let active = true;
+        axios
+            .get(apiRoutes.meshtasticGateway)
+            .then((r) => {
+                if (active) {setSettings(r.data);}
+            })
+            .catch(() => {
+                if (active) {setFailed(true);}
+            });
+        return () => {
+            active = false;
+        };
+    }, []);
+
+    return (
+        <Section
+            title={t('Connect a radio over Wi-Fi')}
+            description={t('A gateway is the one radio on Wi-Fi or Ethernet that links the mesh to this server. Other radios on the mesh need no account: they appear on the map and in TAK once the gateway passes on their position.')}
+        >
+            <SimpleGrid cols={{ base: 1, md: 2 }} spacing="md">
+                <Panel title={t('1. Create its sign-in')} data-testid="meshtastic-gateway-account">
+                    <Stack gap="xs">
+                        <Text size="sm">
+                            {t('On the Users page, add an ordinary user for the gateway, for example "mesh-gateway". It does not need to be an administrator. Use a strong password: the radio stores it.')}
+                        </Text>
+                        <Text size="sm" c="dimmed">
+                            {t('Disable that user to cut the gateway off without touching the radio.')}
+                        </Text>
+                    </Stack>
+                </Panel>
+                <Panel title={t('2. Set the radio\'s MQTT module')} data-testid="meshtastic-gateway-settings">
+                    {settings ? (
+                        <Stack gap={6}>
+                            <SettingRow label={t('Server address')} value={window.location.hostname} copy />
+                            <SettingRow label={t('Port')} value={String(settings.port)} copy />
+                            <SettingRow label={t('Username and password')} value={t('The gateway user from step 1')} />
+                            <SettingRow label={t('TLS')} value={settings.tls ? t('On') : t('Off')} />
+                            <SettingRow label={t('Root topic')} value={settings.root_topic} copy />
+                            <SettingRow label={t('JSON output')} value={settings.json_enabled ? t('On') : t('Off')} />
+                            <Text size="sm" c="dimmed" mt={4}>
+                                {t('In the Meshtastic app the address goes in as server:port. Then, under Channels, turn on Uplink and Downlink for each channel the gateway should bridge. The channel name and key must match a channel on this page.')}
+                            </Text>
+                            <Text size="sm" c="dimmed">
+                                {t('A gateway on Wi-Fi only passes on radios that have "OK to MQTT" turned on (the radio\'s LoRa settings). Raven Mesh phones turn it on themselves. A radio connected over USB below passes on every radio it hears.')}
+                            </Text>
+                        </Stack>
+                    ) : failed ? (
+                        <Text size="sm" c="red">{t('Couldn\'t load the gateway settings.')}</Text>
+                    ) : (
+                        <Skeleton height={150} />
+                    )}
+                </Panel>
+            </SimpleGrid>
+        </Section>
     );
 }
 
@@ -742,6 +837,12 @@ export default function Meshtastic() {
                     </Stack>
                 )}
             </Section>
+
+            <PhonesSection />
+
+            <UsbGatewaySection readOnly={readOnly} />
+
+            <GatewaySection />
 
             <QrModal channel={qrChannel} onClose={() => setQrChannel(null)} />
 
