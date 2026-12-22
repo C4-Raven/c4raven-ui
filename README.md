@@ -12,10 +12,12 @@
   <a href="https://www.instagram.com/c4ravenofficial/"><strong>Instagram</strong></a>
 </p>
 
-C4 Raven is the security-hardened web dashboard for our TAK (Team Awareness
-Kit) server. It gives operators a live map, device and mission management,
-video streaming, and full administrative control over the server, all from
-the browser.
+This is the web console for [C4 Raven](https://github.com/C4-Raven/c4raven-server-setup),
+a free, open-source, self-hosted TAK (Team Awareness Kit) server for ATAK,
+iTAK, WinTAK and TAKX. It gives admins and operators user, device (EUD) and
+certificate management, groups, data packages, missions, video streaming,
+Federation Hub and an optional live map, all from the browser. To install a
+server, use [c4raven-server-setup](https://github.com/C4-Raven/c4raven-server-setup).
 
 > [!TIP]
 > **Looking for the guides?** The [User Guide](https://c4-raven.github.io/guide/)
@@ -36,10 +38,10 @@ recordings, missions, and groups.
   <img src="docs/screenshots/dashboard.png" alt="C4 Raven dashboard" width="700">
 </p>
 
-It includes a proper account security flow. New accounts (and any
-account an admin flags) are forced through a real onboarding sequence on
-their next login: if two-factor authentication isn't configured yet, the
-login page generates a QR code and walks the user through setting it up
+It includes a proper account security flow. Accounts that must set
+something up are taken through it on their next login: if an account has to
+set up two-factor authentication (optional on Raven, with an authenticator
+app), the login page generates a QR code and walks the user through it
 inline, and if a password change is required, they're taken straight to
 setting a new one before they can do anything else. That includes the very
 first sign-in on a new server: the installer ends by printing
