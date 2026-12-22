@@ -38,8 +38,9 @@ recordings, missions, and groups.
   <img src="docs/screenshots/dashboard.png" alt="C4 Raven dashboard" width="700">
 </p>
 
-It includes a proper account security flow. Accounts that must set
-something up are taken through it on their next login: if an account has to
+It includes a proper account security flow. New accounts must set their
+own password at their first sign-in, and accounts that must set something
+else up are taken through it on their next login: if an account has to
 set up two-factor authentication (optional on Raven, with an authenticator
 app), the login page generates a QR code and walks the user through it
 inline, and if a password change is required, they're taken straight to
