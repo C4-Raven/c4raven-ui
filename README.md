@@ -177,7 +177,7 @@ corepack yarn build    # production build to dist/
 
 GPL-3.0-or-later (see LICENSE).
 
-Raven UI began as a fork of [OpenTAKServer-UI](https://github.com/brian7704/OpenTAKServer-UI)
+The CROW web console began as a fork of [OpenTAKServer-UI](https://github.com/brian7704/OpenTAKServer-UI)
 by Brian Wallen and contributors (GPL-3.0), and we thank them for the
 foundation. Since August 2026, C4 Raven has rewritten and extended almost all
 of the code. The Federation Hub pages are C4 Raven's own work, not part of
