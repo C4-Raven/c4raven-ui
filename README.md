@@ -171,6 +171,8 @@ corepack yarn build    # production build to dist/
 
 GPL-3.0-or-later (see LICENSE).
 
-Raven is derived from [OpenTAKServer-UI](https://github.com/brian7704/OpenTAKServer-UI)
-(© Brian Wallen and contributors, GPL-3.0) and has been substantially
-modified by C4 Raven since August 2026. See [NOTICE](NOTICE).
+Raven UI began as a fork of [OpenTAKServer-UI](https://github.com/brian7704/OpenTAKServer-UI)
+by Brian Wallen and contributors (GPL-3.0), and we thank them for the
+foundation. Since August 2026, C4 Raven has rewritten and extended almost all
+of the code. The Federation Hub pages are C4 Raven's own work, not part of
+OpenTAKServer-UI. See [NOTICE](NOTICE).

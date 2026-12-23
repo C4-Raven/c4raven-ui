@@ -6,13 +6,14 @@ This program is derived from OpenTAKServer-UI
   https://github.com/brian7704/OpenTAKServer-UI
   Licensed under the GNU General Public License v3.0
 
-C4 Raven forked the original work in August 2026 and has substantially
-modified and extended it since, including rewriting and renaming its
-components. These modifications are also licensed under GPL-3.0-or-later.
-See LICENSE for the full text.
+C4 Raven forked the original work in August 2026 and thanks its authors for
+the foundation. Since then C4 Raven has rewritten and extended almost all of
+the code. It remains a work based on OpenTAKServer-UI. These modifications
+are also licensed under GPL-3.0-or-later. See LICENSE for the full text.
 
 ORIGINAL C4 RAVEN WORK
-These parts were written by C4 Raven and contain no OpenTAKServer-UI code.
+These parts were written by C4 Raven and contain no OpenTAKServer-UI code
+beyond short common idioms, apart from the exception noted under the list.
 They are C4 Raven's copyright and are licensed under GPL-3.0-or-later
 as part of this program:
 
@@ -31,6 +32,9 @@ as part of this program:
   src/components/ui/, src/global.css, src/pages/pageUtils.tsx
                                     Raven UI component kit and styling
   docs/, README.md, DESIGN.md, the Raven logo, and the tests C4 Raven wrote
+
+Exception: the expiry date picker and QR link layout in
+src/components/VpnQrPanel.tsx are adapted from OpenTAKServer-UI's Navbar.
 
 Everything else in src/ is derived from OpenTAKServer-UI.
 
