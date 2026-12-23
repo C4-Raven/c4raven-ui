@@ -1,4 +1,4 @@
-# Raven UI design rules
+# CROW web console design rules
 
 Follow these exactly when restyling a page. Tokens live in `src/theme.ts` (Mantine theme) and `src/global.css` (`--raven-*` CSS variables, defined per colour scheme).
 
@@ -14,7 +14,7 @@ Follow these exactly when restyling a page. Tokens live in `src/theme.ts` (Manti
 | `--raven-text-muted` | `#5f5f5f` | `dark.1` | secondary text (`c="dimmed"` is fine too) |
 | `--raven-accent` | primary (`ravenSteel`) | primary | accent bars, focus rings, active icons |
 
-Radius (Raven UI geometry): 6px (`sm`, the default) for controls — buttons, inputs, checkboxes, badges, tooltips, map controls; switches are pill-shaped; 8px (`md`) for stand-alone containers — `Panel`, `StatTile`, cards, modals, menus, popovers, the login card; 0 where straight edges meet other edges — the sidebar and header (including nav items and the avatar), table cells, tab strips, hairline row lists, drawers. Shadows: none on page content; the theme gives modals, menus and popovers one small shadow. Fonts: Segoe UI Variable stack (set in the theme; do not set `ff`). Primary colour `ravenSteel` (`color` prop default).
+Radius: 6px (`sm`, the default) for controls — buttons, inputs, checkboxes, badges, tooltips, map controls; switches are pill-shaped; 8px (`md`) for stand-alone containers — `Panel`, `StatTile`, cards, modals, menus, popovers, the login card; 0 where straight edges meet other edges — the sidebar and header (including nav items and the avatar), table cells, tab strips, hairline row lists, drawers. Shadows: none on page content; the theme gives modals, menus and popovers one small shadow. Fonts: Segoe UI Variable stack (set in the theme; do not set `ff`). Primary colour `ravenSteel` (`color` prop default).
 
 ## Rules
 - **Corners come from the theme.** Don't pass `radius` props; the defaults already give controls 6px, switches a pill shape and containers 8px. Keep the shell (sidebar, header) square.
@@ -76,4 +76,4 @@ Named imports of `<Name>20Regular`, or `<Name>20Filled` for selected/emphasis st
 Not listed? Search the exports: `node -e 'console.log(Object.keys(require("@fluentui/react-icons")).filter(k=>/^Shield.*20Regular$/.test(k)))'`.
 
 ## Shell (already done; for reference)
-Sidebar sections GENERAL / ADMIN (account functions are admin-only: truststore and iTAK QR under Users → Server connection, ATAK QR under Users → Enroll device), Raven UI selected item (fill plus 3px accent bar), dark mode switch and signed-in user at the bottom. The header has the burger, logo, **2FA** (to `/tfa_setup`) and **Log Out**. The colour scheme is stored in localStorage `raven-color-scheme` (default dark) and survives logout (`clearSession()` in `components/ui`).
+Sidebar sections GENERAL / ADMIN (account functions are admin-only: truststore and iTAK QR under Users → Server connection, ATAK QR under Users → Enroll device), selected item (fill plus 3px accent bar), dark mode switch and signed-in user at the bottom. The header has the burger, logo, **2FA** (to `/tfa_setup`) and **Log Out**. The colour scheme is stored in localStorage `raven-color-scheme` (default dark) and survives logout (`clearSession()` in `components/ui`).

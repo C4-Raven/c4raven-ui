@@ -1,7 +1,20 @@
-# C4 Raven
+# CROW web console: manage a free, open-source TAK server
+
+**CROW is the free, open-source, self-hosted TAK (Team Awareness Kit) server
+by C4 Raven**, for ATAK, iTAK, WinTAK and TAKX. This repo is its web console,
+which comes with every CROW install. It gives admins and operators user,
+device (EUD) and certificate management, groups, data packages, missions,
+video streaming, Federation Hub and an optional live map, all from the
+browser. To install a server, use
+[c4raven-server-setup](https://github.com/C4-Raven/c4raven-server-setup#install)
+or the [install guide](https://c4-raven.github.io/install.html). It is not a
+WebTAK client: see the [FAQ](https://c4-raven.github.io/faq.html).
+
+The commands, file names, services and some screens still say `raven` or
+**Raven**. That is the same software: CROW.
 
 <p align="center">
-  <img src="docs/screenshots/login.png" alt="C4 Raven login screen" width="600">
+  <img src="docs/screenshots/login.png" alt="CROW login screen" width="600">
 </p>
 
 <p align="center">
@@ -11,13 +24,6 @@
   <a href="https://discord.gg/CxwzMQChP3"><strong>Discord</strong></a> ·
   <a href="https://www.instagram.com/c4ravenofficial/"><strong>Instagram</strong></a>
 </p>
-
-This is the web console for [C4 Raven](https://github.com/C4-Raven/c4raven-server-setup),
-a free, open-source, self-hosted TAK (Team Awareness Kit) server for ATAK,
-iTAK, WinTAK and TAKX. It gives admins and operators user, device (EUD) and
-certificate management, groups, data packages, missions, video streaming,
-Federation Hub and an optional live map, all from the browser. To install a
-server, use [c4raven-server-setup](https://github.com/C4-Raven/c4raven-server-setup).
 
 > [!TIP]
 > **Looking for the guides?** The [User Guide](https://c4-raven.github.io/guide/)
@@ -35,13 +41,13 @@ dedicated pages for the live map, data packages, video streams and
 recordings, missions, and groups.
 
 <p align="center">
-  <img src="docs/screenshots/dashboard.png" alt="C4 Raven dashboard" width="700">
+  <img src="docs/screenshots/dashboard.png" alt="CROW dashboard" width="700">
 </p>
 
 It includes a proper account security flow. New accounts must set their
 own password at their first sign-in, and accounts that must set something
 else up are taken through it on their next login: if an account has to
-set up two-factor authentication (optional on Raven, with an authenticator
+set up two-factor authentication (optional on CROW, with an authenticator
 app), the login page generates a QR code and walks the user through it
 inline, and if a password change is required, they're taken straight to
 setting a new one before they can do anything else. That includes the very
@@ -61,8 +67,8 @@ The admin Users page reflects this: instead of an admin having to manually
 choose and communicate a new password, each user's menu has one-click actions
 to force a new password on next login, or issue a system-generated temporary
 password for someone who's completely locked out. The same menu covers
-enrolling a device — a QR code that pre-fills the server address and username
-for ATAK/WinTAK's Quick Connect (the user still enters their own password) —
+enrolling a device with a QR code, which adds the server to ATAK or WinTAK and
+enrolls that user without a password (so treat the code like a password),
 and pushing a file straight to someone's TAK device. A dot next to each user
 shows who is online right now; users from a Federation Hub partner count as
 online while the partner relays them, and carry a "Federated from" badge.
@@ -145,7 +151,7 @@ since 2.5.27 federation stops after an upgrade until users are routed.
 
 The Video Streams tab lists and plays back whatever's currently publishing
 through the server's MediaMTX instance — there's no separate stream key to
-issue: an encoder authenticates with a real C4 Raven account over RTMP (or
+issue: an encoder authenticates with a real CROW account over RTMP (or
 RTSP/SRT), and the stream shows up automatically. See
 [`docs/video-streaming`](docs/video-streaming) for the exact URL format,
 which ports need to be open for each protocol, and troubleshooting a
