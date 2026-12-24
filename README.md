@@ -1,4 +1,4 @@
-# CROW web console: manage a free, open-source TAK server
+# CROW web console: manage a free, self-hosted TAK server
 
 **CROW is the free, open-source, self-hosted TAK (Team Awareness Kit) server
 by C4 Raven**, for ATAK, iTAK, WinTAK and TAKX. This repo is its web console,
