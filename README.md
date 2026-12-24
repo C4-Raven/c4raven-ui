@@ -7,7 +7,8 @@ device (EUD) and certificate management, groups, data packages, missions,
 video streaming, Federation Hub and an optional live map, all from the
 browser. To install a server, use
 [c4raven-server-setup](https://github.com/C4-Raven/c4raven-server-setup#install)
-or the [install guide](https://c4-raven.github.io/install.html). It is not a
+or follow [How to self-host a TAK server](https://c4-raven.github.io/self-host-tak-server.html),
+the full guide with pictures. It is not a
 WebTAK client: see the [FAQ](https://c4-raven.github.io/faq.html).
 
 The commands, file names, services and some screens still say `raven` or
